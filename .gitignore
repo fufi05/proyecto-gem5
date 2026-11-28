@@ -1,6 +1,7 @@
 # Compilados de C/C++
 src/*.o
 src/gemm_scalar
+src/gemm_scalar_native
 src/gemm_sve
 src/gemm_omp
 src/false_sharing
