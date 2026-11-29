@@ -32,11 +32,10 @@ El [barrido publicado](results/e5/) contiene 24 corridas con Ruby. El microbench
 
 #### Regenerar los resultados publicados
 
-Desde la raíz del repositorio, ejecuta estos comandos con Python 3. La gráfica de falso compartido requiere Matplotlib. Para este paso basta con la evidencia en `results/e5/`.
+Desde la raíz del repositorio, ejecuta este comando con Python 3 y Matplotlib instalado. Usa la evidencia publicada en `results/e5/`.
 
 ```bash
-python3 scripts/reproducir_e5.py
-python3 scripts/reproducir_e5.py --benchmark gemm_paralelo
+python3 scripts/reproducir_e5.py --benchmark todos
 ```
 
 Los scripts leen el primer bloque de estadísticas (ROI) y escriben en [`results/e5/resumen/`](results/e5/resumen/).
@@ -46,28 +45,32 @@ Los scripts leen el primer bloque de estadísticas (ROI) y escriben en [`results
 | Falso compartido | `metricas_falso_compartido.csv` y `falso_compartido.png` |
 | GEMM paralelo | `metricas_gemm_paralelo.csv` y `gemm_coherencia.tex` |
 
-#### Repetir el barrido de GEMM paralelo
+#### Repetir las 24 simulaciones
 
-Se requieren el compilador cruzado de AArch64 y una instalación de gem5 con soporte ARM y Ruby para ambos protocolos. Ajusta `GEM5_ROOT` y ejecuta el piloto desde la raíz del repositorio. El directorio temporal guarda las corridas nuevas y permite conservar la evidencia publicada.
+Se requieren el compilador cruzado `aarch64-linux-gnu-gcc` y una instalación de gem5 con soporte ARM y Ruby para ambos protocolos. El script de compilación usa SCons para generar `libm5.a` si hace falta. Ajusta `GEM5_ROOT` y ejecuta los comandos desde la raíz del repositorio. El directorio temporal guarda las corridas nuevas y conserva la evidencia publicada.
 
 ```bash
 export GEM5_ROOT="$HOME/gem5"
+bash scripts/build.sh false_sharing
 bash scripts/build.sh gemm_pthreads
 e5_trabajo=$(mktemp -d)
 
-python3 scripts/ejecutar_e5.py --benchmark gemm_paralelo --gem5-all \
-  --trabajo "$e5_trabajo" --gemm "$PWD/bin/gemm_pthreads" --piloto --ejecutar
+python3 scripts/ejecutar_e5.py --gem5-all --trabajo "$e5_trabajo" \
+  --micro "$PWD/bin/false_sharing" --gemm "$PWD/bin/gemm_pthreads" \
+  --piloto --ejecutar
 ```
 
-`--gem5-all` usa `build/ALL/gem5.opt` dentro de `GEM5_ROOT`. Para builds separados, sustituye esa opción por `--mesi build/ARM_MESI/gem5.opt --moesi build/ARM_MOESI/gem5.opt` y ajusta las rutas a tu instalación. El piloto ejecuta una corrida por protocolo con `N=16` y 2 hilos, comprueba el checksum `-3.4375` y guarda la evidencia en `$e5_trabajo/results/e5_piloto/`.
+`--gem5-all` usa `build/ALL/gem5.opt` dentro de `GEM5_ROOT`. Para builds separados, sustituye esa opción en ambos comandos del ejecutor por `--mesi build/ARM_MESI/gem5.opt --moesi build/ARM_MOESI/gem5.opt` y ajusta las rutas a tu instalación. El piloto usa 2 hilos. Comprueba los contadores de `pad` y `nopad` y el checksum de GEMM para `N=16` en ambos protocolos. Guarda la evidencia en `$e5_trabajo/results/e5_piloto/`.
 
-Cuando pase el piloto, corre las 12 combinaciones y regenera el resumen en el mismo directorio de trabajo.
+Cuando pase el piloto, ejecuta el barrido completo y regenera los resultados en el mismo directorio de trabajo.
 
 ```bash
-python3 scripts/ejecutar_e5.py --benchmark gemm_paralelo --gem5-all \
-  --trabajo "$e5_trabajo" --gemm "$PWD/bin/gemm_pthreads" --ejecutar
-python3 scripts/reproducir_e5.py --benchmark gemm_paralelo --trabajo "$e5_trabajo"
+python3 scripts/ejecutar_e5.py --gem5-all --trabajo "$e5_trabajo" \
+  --micro "$PWD/bin/false_sharing" --gemm "$PWD/bin/gemm_pthreads" --ejecutar
+python3 scripts/reproducir_e5.py --benchmark todos --trabajo "$e5_trabajo"
 ```
+
+Para repetir y resumir únicamente las 12 corridas de falso compartido, usa `--benchmark false_sharing` en el ejecutor y en el script de reproducción. Para las 12 de GEMM, usa `--benchmark gemm_paralelo`.
 
 Para ejecutar únicamente una corrida, añade `--corrida ID` al comando del barrido. Los identificadores están en [`scripts/corridas_E5.csv`](scripts/corridas_E5.csv). Por ejemplo, `--corrida gemm_paralelo_moesi_n8_dim64` selecciona MOESI con 8 núcleos y `N=64`. Si la carpeta de una corrida fallida ya existe, renómbrala antes de repetirla. El ejecutor valida el checksum `26.1875` para `N=64` y `-48.75` para `N=128`.
 
