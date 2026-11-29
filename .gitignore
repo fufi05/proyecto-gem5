@@ -1,0 +1,28 @@
+# Compilados de C/C++
+src/*.o
+src/gemm_scalar
+src/gemm_sve
+src/gemm_omp
+src/false_sharing
+
+# Salidas de gem5 (Ignorar todo excepto el README)
+results/*
+!results/README.md
+!results/*.csv
+
+# Python
+__pycache__/
+*.pyc
+
+# Archivos temporales de LaTeX en report/ y sus subcarpetas
+report/**/*.aux
+report/**/*.bbl
+report/**/*.blg
+report/**/*.fdb_latexmk
+report/**/*.fls
+report/**/*.lof
+report/**/*.log
+report/**/*.lot
+report/**/*.out
+report/**/*.synctex.gz
+report/**/*.toc
