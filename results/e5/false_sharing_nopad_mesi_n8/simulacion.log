@@ -1,5 +1,4 @@
 warn: The se.py script is deprecated. It will be removed in future releases of  gem5.
-warn: Directory_Controller is deprecated. Use MESI_Two_Level_Directory_Controller instead
 Global frequency set at 1000000000000 ticks per second
 src/mem/dram_interface.cc:691: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (512 Mbytes)
 src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
@@ -9,11 +8,17 @@ gem5 Simulator System.  https://www.gem5.org
 gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
-gem5 compiled Nov 26 2026 20:09:52
-gem5 started Nov 26 2026 20:48:09
-gem5 executing on DESKTOP-NHU7N79, pid 34092
-command line: /home/jorge/gem5/build_mesi/gem5.opt -d /home/jorge/proyecto-gem5/results/e5/false_sharing_nopad_mesi_n8 /home/jorge/gem5/configs/deprecated/example/se.py -n 8 --ruby --cpu-type=TimingSimpleCPU --cacheline_size 64 -c /home/jorge/proyecto-gem5/bin/false_sharing -o '8 nopad 100000'
+gem5 compiled Nov 25 2026 22:01:01
+gem5 started Nov 29 2026 10:42:15
+gem5 executing on DESKTOP-NHU7N79, pid 3238
+command line: /home/jorge/gem5/build/ALL/gem5.opt -d /tmp/tmp.fXTWIUG5Kk/results/e5/false_sharing_nopad_mesi_n8 /home/jorge/gem5/configs/deprecated/example/se.py -n 8 --ruby --protocol=MESI_Two_Level --cpu-type=ArmTimingSimpleCPU --cacheline_size 64 -c /home/jorge/proyecto-gem5/bin/false_sharing -o '8 nopad 100000'
 
+**************IMPORTANT*******************************
+This gem5 binary is configured with multiple protocols.
+To use this gem5 binary, you must use the standard library.
+The Ruby.py file is deprecated.
+You can use --protocol to specify the protocol you want to use.
+IMPORTANT: THIS WILL BE REMOVED IN THE FUTURE.
 **** REAL SIMULATION ****
 src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
 src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
