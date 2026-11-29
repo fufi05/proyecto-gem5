@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+from decimal import Decimal, InvalidOperation
 from os import X_OK, access, environ
 from pathlib import Path
 import shlex
@@ -13,8 +14,25 @@ import sys
 PROTOCOLS = ("MESI_Two_Level", "MOESI_CMP_directory")
 BENCHMARKS = ("false_sharing", "gemm_paralelo")
 BUILD_TRUE = {"true", "1", "y"}
+# Sumas de C para las matrices deterministas del benchmark de E4.
+GEMM_CHECKSUMS = {16: Decimal("-3.4375"), 64: Decimal("26.1875"), 128: Decimal("-48.75")}
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
+
+
+def verify_gemm_checksum(log, size):
+    expected = GEMM_CHECKSUMS.get(size)
+    if expected is None:
+        return False
+    checksums = [line.removeprefix("checksum=") for line in log.splitlines()
+                 if line.startswith("checksum=")]
+    try:
+        valid = len(checksums) == 1 and Decimal(checksums[0]) == expected
+    except InvalidOperation:
+        valid = False
+    if not valid:
+        raise ValueError(f"GEMM N={size}: checksum esperado {expected}, encontrado {checksums}")
+    return True
 
 
 def path_at(root, value):
@@ -56,6 +74,7 @@ def plan(args):
             gem5_override = args.mesi if protocol == PROTOCOLS[0] else args.moesi
             gem5 = path_at(args.gem5_root, gem5_override or args.gem5_all or row["binario_gem5_referencia"])
             multiple_protocols = bool(args.gem5_all and not gem5_override)
+            gemm_size = None
             if benchmark == "false_sharing":
                 variant = row["variante"]
                 iterations = int(row["incrementos_por_hilo"])
@@ -77,7 +96,8 @@ def plan(args):
                     raise ValueError(f"{run_id}: dimensión GEMM inválida")
                 recorded = f"{size} {cores}"
                 workload = path_at(args.trabajo, args.gemm or row["binario_benchmark_referencia"])
-                workload_args = f"{min(size, 16) if args.piloto else size} {cores}"
+                gemm_size = min(size, 16) if args.piloto else size
+                workload_args = f"{gemm_size} {cores}"
                 expected = []
                 gemm_pilot_protocols.add(protocol)
             else:
@@ -104,7 +124,7 @@ def plan(args):
                 f"--cpu-type={cpu}", "--cacheline_size", "64",
                 "-c", str(workload), "-o", workload_args,
             ])
-            runs.append((command, stats, workload, expected, protocol))
+            runs.append((command, stats, workload, expected, protocol, gemm_size))
 
     unknown = set(args.corrida) - run_ids
     if unknown:
@@ -118,7 +138,7 @@ def execute(config, runs, cwd):
     missing = {str(config)} if not config.is_file() else set()
     occupied = set()
     required_protocols = {}
-    for command, stats, workload, _, protocol in runs:
+    for command, stats, workload, _, protocol, _ in runs:
         gem5 = Path(command[0])
         selects_protocol = f"--protocol={protocol}" in command
         required_protocols.setdefault(gem5, set()).add((protocol, selects_protocol))
@@ -154,7 +174,7 @@ def execute(config, runs, cwd):
                 raise ValueError(f"{gem5} no tiene habilitado {protocol}")
         build_info[str(gem5)] = result.stdout
 
-    for command, stats, _, expected, _ in runs:
+    for command, stats, _, expected, _, gemm_size in runs:
         out = stats.parent
         out.mkdir(parents=True, exist_ok=False)
         (out / "comando.txt").write_text(shlex.join(command) + "\n", encoding="utf-8")
@@ -171,12 +191,18 @@ def execute(config, runs, cwd):
         begin = blocks.find("Begin Simulation Statistics")
         if begin < 0 or blocks.find("End Simulation Statistics", begin) < 0:
             raise ValueError(f"No hay un bloque de estadísticas completo en {stats}")
+        log_text = log.read_text(encoding="utf-8", errors="replace")
         if expected:
-            lines = set(log.read_text(encoding="utf-8", errors="replace").splitlines())
+            lines = set(log_text.splitlines())
             if not set(expected).issubset(lines):
                 raise ValueError(f"Falta la verificación de algún contador. Revisar {log}")
-        else:
-            print(f"Verificar el resultado numérico de GEMM en {log}", flush=True)
+        elif gemm_size is not None:
+            try:
+                verified = verify_gemm_checksum(log_text, gemm_size)
+            except ValueError as exc:
+                raise ValueError(f"{log}: {exc}") from exc
+            if not verified:
+                print(f"Verificar el resultado numérico de GEMM en {log}", flush=True)
         print(f"Estadísticas guardadas en {stats}", flush=True)
 
 
@@ -209,7 +235,7 @@ def main():
         if args.ejecutar:
             execute(config, runs, args.trabajo)
         else:
-            for command, _, _, _, _ in runs:
+            for command, _, _, _, _, _ in runs:
                 print(shlex.join(command))
         if len(runs) == 1:
             summary = "1 corrida ejecutada" if args.ejecutar else "1 corrida planificada"
