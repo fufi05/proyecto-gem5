@@ -12,7 +12,7 @@
 Cada integrante se califica de forma individual con la escala al final. En "Evidencia" se registra una tarea, resultado o aporte que sustente la valoración.
 
 | Competencia | Desempeño observable | Felipe (0–3) | Anthony (0–3) | Saul (0–3) | Jorge (0–3) | Evidencia |
-|---|---|:-:|:-:|:-:|:-:|---|
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------: | :-----------: | :--------: | :---------: | --------- |
 | Comprensión del problema y modelo de costo | Identifica la pregunta del proyecto (mejor combinación de núcleos, ancho, VL y protocolo con presupuesto de 32 unidades), la fórmula de costo y el rol de E1–E6. | 1 | | | | |
 | Fundamentos de arquitectura | Explica cómo el ancho de emisión, el ROB, la IQ, la longitud vectorial SVE y la coherencia (MESI/MOESI) afectan el rendimiento de GEMM. | 2 | | | | |
 | Configuración de gem5 | Configura gem5 en modo SE para ARMv8 + SVE: tipo de CPU (TimingSimple, Minor, O3), ancho, ROB, VL, jerarquía clásica o Ruby y número de núcleos. | 1 | | | | |
@@ -22,14 +22,14 @@ Cada integrante se califica de forma individual con la escala al final. En "Evid
 | Diseño experimental | Varía una variable a la vez (ancho, ROB, VL, núcleos, protocolo, relleno), justifica el barrido y respeta el límite de costo en E6. | 0 | | | | |
 | Recolección de resultados | Extrae de `stats.txt` solo las métricas de la ROI y las organiza en CSV por experimento. | 0 | | | | |
 | Análisis de métricas | Interpreta IPC, CPI, speedup, eficiencia, fallos de caché e invalidaciones, y explica las tendencias con conceptos de arquitectura y la ley de Amdahl. | 0 | | | | |
-| Diagnóstico y resolución de problemas | Identifica y corrige fallos típicos: errores de build, instrucciones SVE no soportadas, estadísticas contaminadas por la inicialización, errores de Ruby. |0 | | | | |
-| Reproducibilidad y gestión del trabajo | Mantiene repositorio Git, scripts y README de modo que un comando regenere CSV y gráficos de cada experimento. |2 | | | | |
-| Colaboración y comunicación técnica | Lidera su experimento (E2–E5), cumple acuerdos, documenta en la bitácora y expone con dominio su parte del video. |2| | | | |
+| Diagnóstico y resolución de problemas | Identifica y corrige fallos típicos: errores de build, instrucciones SVE no soportadas, estadísticas contaminadas por la inicialización, errores de Ruby. | 0 | | | | |
+| Reproducibilidad y gestión del trabajo | Mantiene repositorio Git, scripts y README de modo que un comando regenere CSV y gráficos de cada experimento. | 2 | | | | |
+| Colaboración y comunicación técnica | Lidera su experimento (E2–E5), cumple acuerdos, documenta en la bitácora y expone con dominio su parte del video. | 2 | | | | |
 
 ### Escala
 
 | Nivel | Descripción |
-|:-:|---|
+| :---: | ------------------------------------------------------------- |
 | 0 | No lo ha hecho ni lo conoce |
 | 1 | Lo conoce, pero necesita guía para aplicarlo |
 | 2 | Lo aplica con autonomía en casos conocidos |
@@ -44,14 +44,10 @@ Cada integrante se califica de forma individual con la escala al final. En "Evid
 
 3. **Ejecutar simulaciones y diseñar barridos controlados.** Esta brecha habilita E1 y, después, E2 a E5. Para cerrarla, completaré E1 con TimingSimple, Minor y O3, y exportaré a un CSV con las métricas relevantes. La evidencia será el CSV y el script de extracción.
 
-### Anthony
 
-_Por completar._
 
 ### Saul
 
 _Por completar._
 
 ### Jorge
-
-_Por completar._
