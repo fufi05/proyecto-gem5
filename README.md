@@ -28,25 +28,47 @@ Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`
 
 ### Experimento 5: Coherencia y falso compartido
 
-Para reproducir el CSV y la figura de las 12 corridas de falso compartido ya publicadas, ejecuta `python3 scripts/reproducir_e5.py` desde la raíz del repositorio. El script requiere Matplotlib y escribe en `results/e5/resumen/`.
+El [barrido publicado](results/e5/) contiene 24 corridas con Ruby. El microbenchmark de falso compartido compara `pad` y `nopad` con 2, 4 y 8 núcleos. GEMM paralelo usa matrices de `N=64` y `N=128` con los mismos números de núcleos. Ambos barridos usan `MESI_Two_Level` y `MOESI_CMP_directory`.
 
-Para completar el barrido de GEMM paralelo, usa el mismo kernel de E4 con las configuraciones Ruby de E5. Los tamaños son 64 y 128, con 2, 4 y 8 núcleos para cada protocolo. Se requieren el compilador cruzado de AArch64 y los ejecutables ARM de gem5 compatibles con ambos protocolos. Apunta `GEM5_ROOT` a tu instalación.
+#### Regenerar los resultados publicados
 
-```bash
-export GEM5_ROOT=/ruta/a/gem5
-bash scripts/build.sh gemm_pthreads
-python3 scripts/ejecutar_e5.py --benchmark gemm_paralelo --piloto --ejecutar
-```
-
-El piloto ejecuta una corrida por protocolo con `N=16` y 2 hilos. Guarda los archivos en `results/e5_piloto/` y comprueba el checksum `-3.4375`. Si la instalación usa un solo binario con ambos protocolos, añade `--gem5-all` al piloto y al barrido. Para compilaciones separadas con nombres distintos de los del CSV, usa `--mesi RUTA` y `--moesi RUTA`.
-
-Cuando pase el piloto:
+Desde la raíz del repositorio, ejecuta estos comandos con Python 3. La gráfica de falso compartido requiere Matplotlib. Para este paso basta con la evidencia en `results/e5/`.
 
 ```bash
-python3 scripts/ejecutar_e5.py --benchmark gemm_paralelo --ejecutar
+python3 scripts/reproducir_e5.py
 python3 scripts/reproducir_e5.py --benchmark gemm_paralelo
 ```
 
-El ejecutor comprueba el checksum de la matriz por tamaño (`26.1875` con `N=64` y `-48.75` con `N=128`). El resumen verifica las 12 corridas, toma el primer bloque de estadísticas, genera `results/e5/resumen/metricas_gemm_paralelo.csv` y escribe la tabla `gemm_coherencia.tex` en la misma carpeta. El informe carga esa tabla al compilar desde `report/`.
+Los scripts leen el primer bloque de estadísticas (ROI) y escriben en [`results/e5/resumen/`](results/e5/resumen/).
 
-Si gem5 se detiene durante el barrido, conserva la carpeta fallida con otro nombre y repite esa corrida y las faltantes con `--corrida ID` por cada una. Los identificadores están en `scripts/corridas_E5.csv`. El ejecutor evita sobrescribir las corridas existentes. Para publicar la evidencia, añade las carpetas nuevas y los dos resúmenes. Las salidas de E5 están cubiertas por `.gitignore`, por lo que estas rutas requieren `git add -f` cuando estén verificadas.
+| Carga de trabajo | Archivos generados |
+| --- | --- |
+| Falso compartido | `metricas_falso_compartido.csv` y `falso_compartido.png` |
+| GEMM paralelo | `metricas_gemm_paralelo.csv` y `gemm_coherencia.tex` |
+
+#### Repetir el barrido de GEMM paralelo
+
+Se requieren el compilador cruzado de AArch64 y una instalación de gem5 con soporte ARM y Ruby para ambos protocolos. Ajusta `GEM5_ROOT` y ejecuta el piloto desde la raíz del repositorio. El directorio temporal guarda las corridas nuevas y permite conservar la evidencia publicada.
+
+```bash
+export GEM5_ROOT="$HOME/gem5"
+bash scripts/build.sh gemm_pthreads
+e5_trabajo=$(mktemp -d)
+
+python3 scripts/ejecutar_e5.py --benchmark gemm_paralelo --gem5-all \
+  --trabajo "$e5_trabajo" --gemm "$PWD/bin/gemm_pthreads" --piloto --ejecutar
+```
+
+`--gem5-all` usa `build/ALL/gem5.opt` dentro de `GEM5_ROOT`. Para builds separados, sustituye esa opción por `--mesi build/ARM_MESI/gem5.opt --moesi build/ARM_MOESI/gem5.opt` y ajusta las rutas a tu instalación. El piloto ejecuta una corrida por protocolo con `N=16` y 2 hilos, comprueba el checksum `-3.4375` y guarda la evidencia en `$e5_trabajo/results/e5_piloto/`.
+
+Cuando pase el piloto, corre las 12 combinaciones y regenera el resumen en el mismo directorio de trabajo.
+
+```bash
+python3 scripts/ejecutar_e5.py --benchmark gemm_paralelo --gem5-all \
+  --trabajo "$e5_trabajo" --gemm "$PWD/bin/gemm_pthreads" --ejecutar
+python3 scripts/reproducir_e5.py --benchmark gemm_paralelo --trabajo "$e5_trabajo"
+```
+
+Para ejecutar únicamente una corrida, añade `--corrida ID` al comando del barrido. Los identificadores están en [`scripts/corridas_E5.csv`](scripts/corridas_E5.csv). Por ejemplo, `--corrida gemm_paralelo_moesi_n8_dim64` selecciona MOESI con 8 núcleos y `N=64`. Si la carpeta de una corrida fallida ya existe, renómbrala antes de repetirla. El ejecutor valida el checksum `26.1875` para `N=64` y `-48.75` para `N=128`.
+
+Para publicar evidencia nueva, incluye `comando.txt`, `config.ini`, `gem5_build_info.txt`, `simulacion.log` y `stats.txt` de cada corrida, junto con el CSV y la tabla LaTeX del barrido. Las rutas de resultados están cubiertas por `.gitignore` y requieren `git add -f` al añadir archivos nuevos.
