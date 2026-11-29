@@ -23,8 +23,5 @@ Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`
 ```bash
 ./scripts/run_e2.sh
 ```
-- **Salidas generadas:** `results/e2.csv` y `report/e2_superscalar.png`.
-
-
-# version, Requisito 3b 
-9d368896ce119c17e1289dcbb18f33624724b843
+- **Salidas generadas:** `results/e2.csv` y `report/figures/e2_superscalar.png`.
+- **Análisis en LaTeX:** `report/sections/e2.tex`.
