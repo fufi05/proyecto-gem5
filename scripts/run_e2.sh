@@ -34,9 +34,7 @@ docker run --rm \
           --param "system.cpu[0].fetchWidth=$w" \
           --param "system.cpu[0].decodeWidth=$w" \
           --param "system.cpu[0].renameWidth=$w" \
-          --param "system.cpu[0].dispatchWidth=$w" \
           --param "system.cpu[0].issueWidth=$w" \
-          --param "system.cpu[0].wbWidth=$w" \
           --param "system.cpu[0].commitWidth=$w" \
           --param "system.cpu[0].numROBEntries=$rob" \
           -c /proyecto/src/gemm_scalar -o "128 0" > "$out_dir/sim.log" 2>&1 &
@@ -54,6 +52,9 @@ docker run --rm \
 
 # 2. Extraer metricas de la ROI hacia results/e2.csv
 python3 "$PROJECT_DIR/scripts/parse_stats.py" "$PROJECT_DIR/results/e2" > "$PROJECT_DIR/results/e2.csv"
+
+# 3. Generar grafico del Experimento 2
+python3 "$PROJECT_DIR/scripts/plot_e2.py"
 
 echo "=== Experimento 2 completado. Resultados guardados en results/e2.csv ==="
 cat "$PROJECT_DIR/results/e2.csv"

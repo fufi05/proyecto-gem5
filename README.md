@@ -9,10 +9,22 @@ Repositorio para la evaluación de arquitecturas paralelas para inferencia en el
 ├─ results/    # m5out por corrida + CSV
 └─ report/
 
-## Requisitos (Ubuntu)
-- gem5 (compilado para ARM con protocolos MESI_Two_Level y MOESI_CMP_directory)
-- `aarch64-linux-gnu-gcc` (Toolchain cruzado)
-- Python 3 + pandas + matplotlib
+## Entorno de Simulación Verificado (Paso 3)
+- **Versión de gem5 (Commit Hash):** `9d368896ce119c17e1289dcbb18f33624724b843`
+- **Compilador cruzado:** `aarch64-linux-gnu-gcc` (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+- **Binario compilado:** `build/ARM_MESI/gem5.opt` (Kconfig: `ARM` + `RUBY_PROTOCOL_MESI_Two_Level=y`)
+- **Modelos de CPU verificados (`--list-cpu-types`):** `TimingSimpleCPU`, `MinorCPU`, `O3CPU` (alias de `ArmTimingSimpleCPU`, `ArmMinorCPU`, `ArmO3CPU`).
+
 
 ## Reproducibilidad
-Los detalles para regenerar cada experimento se encuentran en el directorio `scripts/`.
+
+### Experimento 2: Arquitectura Superescalar (Ancho y ROB)
+Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`W = 1, 2, 4, 8` y `ROB = 32, 64, 192` con `N = 128`), extraer el CSV de la ROI y generar el gráfico:
+```bash
+./scripts/run_e2.sh
+```
+- **Salidas generadas:** `results/e2.csv` y `report/e2_superscalar.png`.
+
+
+# version, Requisito 3b 
+9d368896ce119c17e1289dcbb18f33624724b843
