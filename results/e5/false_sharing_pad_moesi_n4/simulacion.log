@@ -9,9 +9,9 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 25 2026 22:01:01
-gem5 started Nov 26 2026 21:59:57
-gem5 executing on DESKTOP-NHU7N79, pid 34765
-command line: /home/jorge/gem5/build/ALL/gem5.opt -d /home/jorge/proyecto-gem5/results/e5/false_sharing_pad_moesi_n4 /home/jorge/gem5/configs/deprecated/example/se.py -n 4 --ruby --protocol=MOESI_CMP_directory --cpu-type=ArmTimingSimpleCPU --cacheline_size 64 -c /home/jorge/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
+gem5 started Nov 29 2026 10:45:01
+gem5 executing on DESKTOP-NHU7N79, pid 3311
+command line: /home/jorge/gem5/build/ALL/gem5.opt -d /tmp/tmp.fXTWIUG5Kk/results/e5/false_sharing_pad_moesi_n4 /home/jorge/gem5/configs/deprecated/example/se.py -n 4 --ruby --protocol=MOESI_CMP_directory --cpu-type=ArmTimingSimpleCPU --cacheline_size 64 -c /home/jorge/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
 
 **************IMPORTANT*******************************
 This gem5 binary is configured with multiple protocols.
