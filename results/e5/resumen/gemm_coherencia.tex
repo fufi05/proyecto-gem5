@@ -1,0 +1,20 @@
+\begin{table*}[!t]
+\centering
+\caption{GEMM paralelo en E5. Métricas del primer bloque de estadísticas (ROI).}
+\label{tab:e5_gemm}
+\begin{tabular}{rr*{8}{r}}
+\hline
+ &  & \multicolumn{2}{c}{Inv. L1} & \multicolumn{2}{c}{Pasos de mensajes} & \multicolumn{2}{c}{Lat. (ciclos)} & \multicolumn{2}{c}{Tiempo (ms)} \\
+$N$ & Núcleos & MESI & MOESI & MESI & MOESI & MESI & MOESI & MESI & MOESI \\
+\hline
+64 & 2 & 135 & 0 & 14823 & 16836 & 50{,}34 & 46{,}48 & 1{,}3521 & 1{,}3505 \\
+64 & 4 & 201 & 1 & 24006 & 29652 & 41{,}13 & 40{,}98 & 0{,}6877 & 0{,}6873 \\
+64 & 8 & 253 & 1 & 38730 & 53103 & 35{,}40 & 37{,}28 & 0{,}3651 & 0{,}3664 \\
+128 & 2 & 15 & 0 & 222636 & 584394 & 18{,}52 & 34{,}28 & 10{,}6891 & 10{,}8060 \\
+128 & 4 & 45 & 1 & 235727 & 621402 & 19{,}05 & 32{,}70 & 5{,}3596 & 5{,}4146 \\
+128 & 8 & 97 & 2 & 263280 & 676865 & 19{,}45 & 30{,}83 & 2{,}7038 & 2{,}7286 \\
+\hline
+\end{tabular}
+\end{table*}
+
+De los 6 pares con igual tamaño y número de núcleos, MESI registró un tiempo menor en 4, MOESI en 2 y hubo 0 empates a la precisión del CSV.
