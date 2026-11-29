@@ -1,0 +1,45 @@
+\section{Experimento 1: Línea base de CPU y comparación escalar}
+\label{sec:e1}
+
+\subsection{Metodología específica de E1}
+
+Las corridas se ejecutaron con \textbf{gem5 26.0.0.0}, compilado el 22 de noviembre de 2026, con \texttt{build/ARM/gem5.opt} en modo SE, un núcleo a 2~GHz y jerarquía clásica \texttt{PrivateL1PrivateL2}. Las cachés fueron L1I/L1D de 32~KiB y L2 de 512~KiB; la memoria fue DDR4-2400 de 2~GiB. Los tamaños GEMM fueron $N=64$ y $N=128$, con $C=A\cdot B$ en orden \texttt{i-k-j} y precisión simple.
+
+Los binarios se compilaron con \texttt{aarch64-linux-gnu-gcc} 13: escalar original con \texttt{-O2 -fno-tree-vectorize}, y escalar desenrollado con los mismos parámetros más \texttt{-funroll-loops}. La ROI se delimitó exclusivamente con \texttt{m5\_reset\_stats()} y \texttt{m5\_dump\_stats()}; \texttt{scripts/parse\_stats.py} tomó el primer bloque de estadísticas y calculó el IPC como instrucciones/ciclos.
+
+Se fijó \texttt{wbWidth=8} en todas las corridas. Con \texttt{wbWidth} igual al ancho de emisión, el O3 de gem5 26 abortó con el panic \texttt{Wire index 6 is outside valid range [-5,+5]}, ubicado en \texttt{src/cpu/timebuf.hh:63}. Esta limitación impide considerar ancho variable y \texttt{wbWidth} variable como factores independientes.
+
+\subsection{Resultados medidos}
+
+La Tabla~\ref{tab:e1_cpmac} y la Fig.~\ref{fig:e1_cpu} muestran los ciclos por operación MAC y el IPC. En el binario escalar original, el O3 requiere aproximadamente 8 ciclos por MAC, frente a 10,1 en TimingSimple y Minor. En el desenrollado, O3 reduce el costo a aproximadamente 2 ciclos por MAC, mientras que los núcleos en orden permanecen cerca de 8,3--8,6. Los conteos de instrucciones de un mismo binario difieren como máximo en una instrucción entre las tres CPU.
+
+\begin{table}[!ht]
+\centering
+\caption{E1: ciclos por MAC e IPC medidos en ancho 8 y ROB 192}
+\label{tab:e1_cpmac}
+\begin{tabular}{lrrrrr}
+\hline
+\textbf{Binario} & $N$ & \textbf{Timing} & \textbf{Minor} & \textbf{O3} & \textbf{IPC O3}\\
+\hline
+Escalar & 64  & 10.116 & 10.271 & 7.978 & 0.889\\
+Escalar & 128 & 10.075 & 10.140 & 7.995 & 0.881\\
+Desenrollado & 64  & 8.627 & 8.391 & 1.979 & 2.827\\
+Desenrollado & 128 & 8.465 & 8.271 & 2.010 & 2.698\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig1_e1_cpu.pdf}
+\caption{E1: ciclos por operación MAC para TimingSimple, Minor y O3, con escalar original y desenrollado, para $N=64$ y $N=128$.}
+\label{fig:e1_cpu}
+\end{figure*}
+
+En O3, el desenrollado produjo 518\,786 ciclos frente a 2\,091\,283 para $N=64$, equivalente a un speedup calculado de 4.03$\times$. Para $N=128$, los valores fueron 4\,214\,174 y 16\,766\,627, respectivamente, equivalentes a 3.98$\times$. Los checksums confirmaron equivalencia funcional entre variantes; para $N=64$, $N=128$ y $N=16$ fueron respectivamente 26.18750, $-48.75000$ y $-3.43750$.
+
+Se \textbf{hipotetiza} que el escalar original está limitado por una dependencia entre iteraciones sobre registros FP, que el desenrollado podría evitar al exponer más paralelismo. Esta explicación no fue aislada experimentalmente y no se afirma que sea un defecto de gem5. El hecho medido robusto es que el rendimiento de O3 cambia drásticamente con la forma del binario.
+
+\subsection{Declaración de uso de inteligencia artificial}
+
+Declaración de uso de inteligencia artificial. Para este trabajo se utilizó Claude (Anthropic) como asistente en: (1) elaboración de una guía de ejecución del proyecto; (2) depuración de errores de compilación y de configuración de gem5 (scripts de build, arm\_se.py, common.sh) y propuesta de parches; (3) diseño del experimento de control con el escalar desenrollado; (4) apoyo en el análisis e interpretación de resultados; y (5) redacción de este reporte con VS Code Copilot. Todas las simulaciones fueron ejecutadas por Felipe en su propio equipo y los datos provienen de los archivos \texttt{e1.csv} y \texttt{e3.csv}. Las explicaciones causales marcadas como hipótesis no fueron verificadas experimentalmente en su mecanismo. El autor revisó el contenido y es responsable de su exactitud. El enunciado del proyecto marca lo siguiente: IA generativa: se permite y puede formar parte de AC2 y AC3, pero todo resultado obtenido con su ayuda se verifica con una simulación propia y se declara en la bitácora.

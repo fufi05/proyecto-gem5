@@ -1,0 +1,44 @@
+\section{Experimento 3: Vectorización con SVE}
+\label{sec:e3}
+
+\subsection{Configuración y resultados medidos}
+
+En el Experimento 3 se barrieron VL de 128, 256, 512 y 1024 bits con O3, ancho 8 y ROB 192. El binario SVE utilizó intrínsecos \texttt{-march=armv8-a+sve}. La Tabla~\ref{tab:e3_speedup} presenta el speedup medido frente al escalar desenrollado y, entre paréntesis, frente al escalar original.
+
+\begin{table*}[!ht]
+\centering
+\caption{Speedup medido de SVE respecto a ambos escalares}
+\label{tab:e3_speedup}
+\begin{tabular}{lcccc}
+\hline
+$N$ & \textbf{128 bits} & \textbf{256 bits} & \textbf{512 bits} & \textbf{1024 bits}\\
+\hline
+64  & 3.07$\times$ (12.38$\times$) & 3.98$\times$ (16.04$\times$) & 8.08$\times$ (32.58$\times$) & 12.56$\times$ (50.63$\times$)\\
+128 & 3.52$\times$ (14.00$\times$) & 6.25$\times$ (24.86$\times$) & 7.43$\times$ (29.56$\times$) & 7.91$\times$ (31.48$\times$)\\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig3_speedup_sve.pdf}
+\caption{Speedup de SVE frente a los escalares original y desenrollado. La referencia ideal corresponde a VL/32 carriles.}
+\label{fig:e3_speedup}
+\end{figure*}
+
+Las instrucciones SVE disminuyen aproximadamente de forma proporcional a VL. Para $N=128$, pasan de 5\,391\,246 instrucciones con 128 bits a 803\,726 con 1024 bits. Sin embargo, los ciclos por iteración vectorial crecen de 2.29 a 2.57, 4.33 y 8.13. La tasa de fallos L1D mide 2.01\,\%, 11.33\,\%, 32.21\,\% y 32.75\,\%, respectivamente.
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig4_ciclos_fallos_l1.pdf}
+\caption{Ciclos por iteración vectorial y tasa de fallos L1D frente a VL, para $N=64$ y $N=128$.}
+\label{fig:e3_memory}
+\end{figure*}
+
+Para $N=64$, la tasa de fallos L1D permanece cerca de 0.1--0.17\,\%. Aun así, el IPC cae de 4.10 a 2.80 al pasar de VL 128 a 256 bits; este salto no tiene una explicación demostrada y se mantiene como anomalía.
+
+\subsection{Interpretación como hipótesis}
+
+Se \textbf{hipotetiza} que la saturación de SVE en $N=128$ desde 512 bits coincide con el conjunto de trabajo de B: $128\times128$ elementos de 4 bytes ocupan 64~KiB, frente a 32~KiB de L1D. Los resultados son consistentes con un mayor número de fallos de líneas completas de B en L1D y con limitación de L2, pero la latencia de memoria no fue aislada experimentalmente.
+
+La conclusión robusta es que el resultado depende fuertemente del binario. El escalar original permanece cerca de 8 ciclos por MAC en O3, mientras que el desenrollado y SVE exponen paralelismo adicional y reducen la ejecución. SVE alcanza hasta 12.56$\times$ frente al escalar desenrollado y 50.63$\times$ frente al original.
