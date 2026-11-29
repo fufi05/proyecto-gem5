@@ -20,7 +20,7 @@ El costo se calculó con el modelo del enunciado:
 La Tabla~\ref{tab:e6_proposals} enumera las propuestas y el costo que resulta
 de aplicar esta expresión.
 
-\begin{table}[!t]
+\begin{table}[!ht]
 \centering
 \caption{Propuestas evaluadas en E6 para $N=128$}
 \label{tab:e6_proposals}
@@ -51,7 +51,7 @@ de ejecución rechazó resultados sin el checksum esperado
 $-4.875000\mathrm{e}{+01}$ o sin un bloque completo de estadísticas; las siete
 corridas superaron ambas verificaciones.
 
-\begin{table*}[!t]
+\begin{table*}[!ht]
 \centering
 \caption{Resultados de E6 en la ROI para $N=128$}
 \label{tab:e6_results}
@@ -72,21 +72,21 @@ P8W4 & 8 & 4 & 128 & 24 & 1.060 & 943.4  & 39.3\\
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[!t]
+\begin{figure*}[!ht]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/fig5_e6_rendimiento.pdf}
 \caption{E6(a): rendimiento GEMM medido por propuesta. Las tramas distinguen SVE de \texttt{pthreads}.}
 \label{fig:e6_gemms}
 \end{figure*}
 
-\begin{figure*}[!t]
+\begin{figure*}[!ht]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/fig6_e6_rend_costo.pdf}
 \caption{E6(b): rendimiento por unidad de costo para las siete propuestas.}
 \label{fig:e6_perf_cost}
 \end{figure*}
 
-\begin{figure}[!t]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig7_e6_pareto.pdf}
 \caption{E6(c): rendimiento frente a costo; se muestran las siete propuestas y el frente de Pareto.}
