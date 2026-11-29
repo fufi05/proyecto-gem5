@@ -5,7 +5,9 @@ source scripts/common.sh
 mkdir -p results
 for N in 64 128; do
   for cpu in timing minor o3; do
-    run scalar $N 8 192 4 results/e1/scalar_${cpu}_N$N $cpu
+    for impl in scalar scalar_unroll; do
+      run $impl $N 8 192 4 results/e1/${impl}_${cpu}_N$N $cpu
+    done
   done
 done
 python3 scripts/parse_stats.py results/e1 > results/e1.csv

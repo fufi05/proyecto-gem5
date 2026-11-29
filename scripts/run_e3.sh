@@ -6,9 +6,11 @@ export -f run; export GEM5
 mkdir -p results
 {
   for N in 64 128; do
-    for w in 1 2 4 8; do for r in 32 64 192; do
-      echo "scalar $N $w $r 4 results/e3/scalar_w${w}_rob${r}_N$N"
-    done; done
+    for impl in scalar scalar_unroll; do
+      for w in 1 2 4 8; do for r in 32 64 192; do
+        echo "$impl $N $w $r 4 results/e3/${impl}_w${w}_rob${r}_N$N"
+      done; done
+    done
     for vl in 1 2 4 8; do
       echo "sve $N 8 192 $vl results/e3/sve_vl$((vl*128))_N$N"
     done
