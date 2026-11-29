@@ -11,6 +11,8 @@ import shlex
 import sys
 from tempfile import NamedTemporaryFile
 
+from ejecutar_e5 import verify_gemm_checksum
+
 
 HERE = Path(__file__).resolve().parent
 BEGIN = "---------- Begin Simulation Statistics ----------"
@@ -33,13 +35,15 @@ CPU_SECTION = re.compile(r"system\.cpu\d*")
 BUILD_TRUE = {"true", "1", "y"}
 
 
-def read_stats(path, number, *, require_false_sharing_roi=False):
+def read_stats(path, number, *, require_roi=False):
     blocks = path.read_text(encoding="utf-8").split(BEGIN)[1:]
     if not blocks:
         raise ValueError(f"{path}: no contiene bloques de estadísticas")
-    if require_false_sharing_roi and (len(blocks) != 2 or any(END not in block for block in blocks)):
-        raise ValueError(f"{path}: se esperaban los dos bloques completos de false_sharing (ROI y final)")
-    if number is None and len(blocks) > 1:
+    if require_roi and (len(blocks) != 2 or any(END not in block for block in blocks)):
+        raise ValueError(f"{path}: se esperaban dos bloques completos de estadísticas (ROI y final)")
+    if require_roi and number not in (None, 1):
+        raise ValueError(f"{path}: la ROI debe ser el primer bloque")
+    if number is None and len(blocks) > 1 and not require_roi:
         raise ValueError(f"{path}: hay {len(blocks)} bloques. Indique --bloque según la corrida")
     number = number or 1
     if not 1 <= number <= len(blocks) or END not in blocks[number - 1]:
@@ -124,6 +128,12 @@ def review_evidence(directory, row):
             lines = set(content.splitlines())
             if not expected <= lines or "Verificación: ERROR" in lines:
                 raise ValueError(f"{log}: no valida los contadores esperados de esta corrida")
+        elif row["benchmark"] == "gemm_paralelo":
+            try:
+                if not verify_gemm_checksum(content, int(row["gemm_n"])):
+                    pending.append("validación numérica de GEMM")
+            except ValueError as exc:
+                raise ValueError(f"{log}: {exc}") from exc
     else:
         pending.extend(("simulacion.log", "versión de gem5"))
 
@@ -155,8 +165,15 @@ def review_evidence(directory, row):
         pending.append(build_pending)
     if not command_path.is_file():
         pending.append("comando.txt")
-    if row["benchmark"] == "gemm_paralelo":
-        pending.append("validación numérica de GEMM")
+    elif row["benchmark"] == "gemm_paralelo":
+        args = shlex.split(command_path.read_text(encoding="utf-8"))
+        if "-o" not in args or "-n" not in args:
+            raise ValueError(f"{command_path}: faltan los argumentos de GEMM o el número de núcleos")
+        expected = [row["gemm_n"], row["hilos"]]
+        args_value = args[args.index("-o") + 1:][:1]
+        cores_value = args[args.index("-n") + 1:][:1]
+        if not args_value or shlex.split(args_value[0]) != expected or cores_value != [row["nucleos"]]:
+            raise ValueError(f"{command_path}: los argumentos de GEMM contradicen el plan")
 
     return version, pending, network_type
 
@@ -194,8 +211,9 @@ def coherence_metrics(stats, protocol, network_type):
 
 
 def register(row, stats_path, evidence_dir, requested_block, *, require_false_sharing_roi=False):
+    gemm = row["benchmark"] == "gemm_paralelo"
     stats, block = read_stats(stats_path, requested_block,
-                              require_false_sharing_roi=require_false_sharing_roi)
+                              require_roi=require_false_sharing_roi or gemm)
     cores = {key.removesuffix(".numCycles") for key in stats if key.endswith(".numCycles")
              and CPU_SECTION.fullmatch(key.removesuffix(".numCycles"))}
     if cores and len(cores) != int(row["nucleos"]):
@@ -219,6 +237,10 @@ def register(row, stats_path, evidence_dir, requested_block, *, require_false_sh
     if values["invalidaciones"] == "0" and L1_STATS + "Inv::total" not in stats:
         notes.append("SLICC omite el contador Inv cuando vale cero.")
     required_fields = (*FIELDS, "invalidaciones", "mensajes_coherencia", "traspasos_linea_modificada")
+    if gemm:
+        # Estas dos métricas complementarias pueden estar ausentes en Ruby.
+        required_fields = ("invalidaciones", "mensajes_coherencia", "latencia_media_fallo",
+                           "sim_ticks", "instrucciones_simuladas")
     missing = [field for field in required_fields if not values[field]]
     if missing:
         notes.append("Sin dato en el bloque: " + ", ".join(missing) + ".")
