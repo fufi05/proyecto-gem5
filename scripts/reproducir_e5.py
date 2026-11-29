@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenera los resúmenes del microbenchmark o del GEMM paralelo de E5."""
+"""Regenera los resúmenes del microbenchmark y del GEMM paralelo de E5."""
 
 import argparse
 from configparser import Error as ConfigError
@@ -7,7 +7,7 @@ import csv
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from ejecutar_e5 import PROTOCOLS
+from ejecutar_e5 import BENCHMARKS, PROTOCOLS
 from registrar_e5 import HERE, register, write_csv
 
 
@@ -20,6 +20,10 @@ METRICS = (
     ("latencia_media_fallo", "Latencia media de fallo (ciclos Ruby)"),
     ("traspasos_linea_modificada", "Traspasos de líneas modificadas"),
 )
+OUTPUTS = {
+    "false_sharing": ("metricas_falso_compartido.csv", "falso_compartido.png"),
+    "gemm_paralelo": ("metricas_gemm_paralelo.csv", "gemm_coherencia.tex"),
+}
 
 
 def load_runs(plan, workdir, benchmark):
@@ -136,34 +140,37 @@ def main():
     parser.add_argument("--trabajo", type=Path, default=HERE.parent,
                         help="Raíz de las rutas de estadísticas del CSV")
     parser.add_argument("--salida", type=Path, help="Carpeta de salida (por defecto, results/e5/resumen)")
-    parser.add_argument("--benchmark", choices=("false_sharing", "gemm_paralelo"),
+    parser.add_argument("--benchmark", choices=(*BENCHMARKS, "todos"),
                         default="false_sharing", help="Carga de trabajo que se va a resumir")
     args = parser.parse_args()
     destination = args.salida or args.trabajo / "results/e5/resumen"
-    gemm = args.benchmark == "gemm_paralelo"
-    if gemm:
-        csv_output = destination / "metricas_gemm_paralelo.csv"
-        artifact = destination / "gemm_coherencia.tex"
-    else:
-        csv_output = destination / "metricas_falso_compartido.csv"
-        artifact = destination / "falso_compartido.png"
-    if csv_output.resolve() == args.csv.resolve():
-        parser.error("El CSV de salida debe ser distinto del CSV de corridas")
+    benchmarks = BENCHMARKS if args.benchmark == "todos" else (args.benchmark,)
+    plan = args.csv.resolve()
+    for benchmark in benchmarks:
+        csv_name, _ = OUTPUTS[benchmark]
+        if (destination / csv_name).resolve() == plan:
+            parser.error("El CSV de salida debe ser distinto del CSV de corridas")
 
     try:
-        rows, columns = load_runs(args.csv, args.trabajo, args.benchmark)
+        summaries = {
+            benchmark: load_runs(args.csv, args.trabajo, benchmark)
+            for benchmark in benchmarks
+        }
         destination.mkdir(parents=True, exist_ok=True)
-        if gemm:
-            write_gemm_table(rows, artifact)
-        else:
-            plot(rows, artifact)
-        write_csv(csv_output, columns, rows)
+        for benchmark, (rows, columns) in summaries.items():
+            csv_name, artifact_name = OUTPUTS[benchmark]
+            csv_output = destination / csv_name
+            artifact = destination / artifact_name
+            if benchmark == "gemm_paralelo":
+                write_gemm_table(rows, artifact)
+            else:
+                plot(rows, artifact)
+            write_csv(csv_output, columns, rows)
+            print(f"{len(rows)} corridas verificadas\n{csv_output}\n{artifact}")
     except ImportError as exc:
         parser.exit(1, f"Error al importar Matplotlib: {exc}\n")
     except (OSError, ValueError, KeyError, InvalidOperation, ConfigError) as exc:
         parser.exit(1, f"Error: {exc}\n")
-
-    print(f"{len(rows)} corridas verificadas\n{csv_output}\n{artifact}")
 
 
 if __name__ == "__main__":
