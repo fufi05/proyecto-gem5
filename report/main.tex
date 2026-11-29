@@ -4,6 +4,9 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-tabla]{babel}
+\makeatletter
+\def\es@sppercent{}
+\makeatother
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
@@ -66,11 +69,11 @@ Un script automatizado (\texttt{scripts/parse\_stats.py}) extrae de forma exclus
 % SECCIONES MODULARES POR EXPERIMENTO (E1 - E5)
 % Cada archivo en report/sections/ inicia con su propio \section{...}
 % =========================================================================
-\input{sections/e1}
+% \input{sections/e1}
 \input{sections/e2}
-\input{sections/e3}
-\input{sections/e4}
-\input{sections/e5}
+% \input{sections/e3}
+% \input{sections/e4}
+% \input{sections/e5}
 
 % =========================================================================
 % EXPERIMENTO 6 (GRUPAL): INTEGRACION Y PROPUESTA BAJO PRESUPUESTO
@@ -114,7 +117,7 @@ C6 & 8 & 2 & 384* & 32.0 & \textit{TBD} & \textit{TBD} \\
 \begin{enumerate}
     \item \textbf{Planificación dinámica vs.\ ejecución en orden (E1--E2):} La ejecución fuera de orden en \texttt{O3CPU} oculta eficazmente la latencia de los fallos de caché L1D ($\approx 5.4\,\%$ en $N = 128$), pero el ancho superescalar se satura en $W_{\text{issue}} = 2$ debido a la cadena de dependencia verdadera (RAW) sobre el acumulador escalar y al llenado de la cola de cargas (\texttt{LSQFullEvents}) cuando $\text{ROB} = 192$.
     \item \textbf{Paralelismo vectorial, multinúcleo y coherencia (E3--E5):} El uso de registros vectoriales SVE y múltiples núcleos con alineación de línea de caché (64 bytes para evitar falso compartido) ofrece un retorno por unidad de costo significativamente superior a incrementar el ancho de emisión superescalar más allá de 2 vías.
-    \item \textbf{Enlace al Video de Conclusiones (YouTube -- No Listado):} La defensa experimental completa, junto con la síntesis grupal de Aprendizaje Continuo (AC1--AC4), se encuentra disponible en: \textbf{\url{https://youtu.be/PENDIENTE_ENLACE_VIDEO}}
+    \item \textbf{Enlace al Video de Conclusiones (YouTube -- No Listado):} La defensa experimental completa, junto con la síntesis grupal de Aprendizaje Continuo (AC1--AC4), se encuentra disponible en: \texttt{https://youtu.be/PENDIENTE\_ENLACE\_VIDEO}
 \end{enumerate}
 
 \bibliographystyle{IEEEtran}
