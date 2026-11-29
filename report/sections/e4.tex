@@ -1,0 +1,52 @@
+\section{Experimento 4: Procesamiento Multiprocesador}
+\label{sec:e4}
+
+Para evaluar el escalamiento mediante paralelismo a nivel de hilo (TLP) en memoria compartida, se extendió la configuración de simulación (\texttt{configs/arm\_se.py}) para soportar $p \in \{1, 2, 4, 8\}$ núcleos fuera de orden (\texttt{O3CPU}) operando a $2\text{ GHz}$ con ancho de emisión fijo en $W = 2$, $\text{ROB} = 192$ entradas y longitud vectorial base ($\text{VL} = 128\text{ bits}$). La jerarquía de caché utiliza L1D y L1I privadas de $32\text{ KiB}$ por núcleo junto con una caché L2 de $512\text{ KiB}$ (privada para $p = 1$ mediante \texttt{PrivateL1PrivateL2CacheHierarchy} y compartida para $p \ge 2$ mediante \texttt{PrivateL1SharedL2CacheHierarchy}) sobre memoria \texttt{SingleChannelDDR4\_2400}~\cite{lowepower2020gem5}.
+
+El núcleo GEMM paralelo (\texttt{src/gemm\_pthreads.c}) se implementó en C utilizando \texttt{pthreads} con enlace estático (\texttt{-O2 -static -fno-tree-vectorize -march=armv8-a -pthread}) para garantizar estabilidad en modo SE de AArch64. La carga de trabajo se particiona estáticamente por bloques contiguos de filas de la matriz resultado $C$, de modo que cada hilo escribe en regiones disjuntas de memoria sin requerir bloqueos mutuos ni compartir líneas de caché en escritura. El hilo principal ejecuta su propio bloque mientras $p - 1$ hilos trabajadores procesan los bloques restantes, delimitando estrictamente la creación, ejecución y sincronización (\texttt{pthread\_create}/\texttt{pthread\_join}) dentro de la Región de Interés (ROI) mediante \texttt{m5\_reset\_stats()} y \texttt{m5\_dump\_stats()}. Antes del barrido se validó la exactitud numérica con $N = 16$ en $1$ y $4$ núcleos, obteniendo en ambos casos el mismo valor de verificación (\texttt{checksum=-3.437500e+00}).
+
+\begin{table*}[!t]
+\centering
+\caption{Resultados del Experimento 4: Escalamiento Multinúcleo en \texttt{O3CPU} ($W = 2$, $\text{ROB} = 192$, $N \in \{64, 128\}$)}
+\label{tab:e4_results}
+\begin{tabular}{ccrrrrrr}
+\hline
+\textbf{Matriz ($N$)} & \textbf{Núcleos ($p$)} & \textbf{Ticks ROI} & \textbf{Tiempo (ms)} & \textbf{Speedup ($S$)} & \textbf{Eficiencia ($E$)} & \textbf{Fracción Serial ($f$)} & \textbf{Fallos L2} \\
+\hline
+64  & 1 & 1\,046\,092\,500 & 1.046 & 1.00$\times$ & 100.00\,\% & ---       & 0   \\
+64  & 2 &   533\,815\,000  & 0.534 & 1.96$\times$ &  97.98\,\% & 2.06\,\%  & 292 \\
+64  & 4 &   272\,719\,000  & 0.273 & 3.84$\times$ &  95.89\,\% & 1.43\,\%  & 526 \\
+64  & 8 &   145\,056\,000  & 0.145 & 7.21$\times$ &  90.15\,\% & 1.56\,\%  & 752 \\
+\hline
+128 & 1 & 8\,384\,221\,000 & 8.384 & 1.00$\times$ & 100.00\,\% & ---       & 0   \\
+128 & 2 & 4\,202\,964\,000 & 4.203 & 1.99$\times$ &  99.74\,\% & 0.26\,\%  & 291 \\
+128 & 4 & 2\,107\,450\,500 & 2.107 & 3.98$\times$ &  99.46\,\% & 0.18\,\%  & 509 \\
+128 & 8 & 1\,061\,665\,000 & 1.062 & 7.90$\times$ &  98.72\,\% & 0.19\,\%  & 747 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/e4_escalamiento.png}
+\caption{Escalamiento multiprocesador en el Experimento 4 (\texttt{O3CPU}, $W = 2$): (Izquierda) Curvas de \textit{speedup} real frente al escalamiento lineal ideal para $N = 64$ y $N = 128$. (Derecha) Eficiencia paralela en función del número de núcleos.}
+\label{fig:e4_escalamiento}
+\end{figure*}
+
+\subsection{Análisis de Escalamiento y Ley de Amdahl}
+
+A partir de los \texttt{simTicks} medidos en la ROI (Tabla~\ref{tab:e4_results} y Fig.~\ref{fig:e4_escalamiento}), se calculó el \textit{speedup} $S(p) = T_1 / T_p$, la eficiencia paralela $E(p) = S(p) / p$ y la fracción serial efectiva $f$ despejada de la Ley de Amdahl:
+\begin{equation}
+    S(p) = \frac{1}{f + \frac{1 - f}{p}} \implies f = \frac{\frac{p}{S(p)} - 1}{p - 1}
+    \label{eq:amdahl_e4}
+\end{equation}
+
+Los resultados evidencian dos comportamientos clave según el tamaño del problema:
+\begin{enumerate}
+    \item \textbf{Amortización de la sobrecarga de hilos ($N = 64$ vs.\ $N = 128$):} Para $N = 64$, el \textit{speedup} con $8$ núcleos alcanza $7.21\times$ ($E = 90.15\,\%$), correspondiente a una fracción serial efectiva $f \approx 1.56\,\%$. Al duplicar la dimensión de la matriz a $N = 128$, el volumen de cómputo crece de forma cúbica ($O(N^3)$, $8\times$ más operaciones), mientras que el costo de lanzar y sincronizar los hilos permanece esencialmente constante. Esto reduce la fracción serial casi en un orden de magnitud ($f \approx 0.19\,\%$) y eleva el \textit{speedup} a $7.90\times$ con $8$ núcleos ($98.72\,\%$ de eficiencia).
+    \item \textbf{Comportamiento de la caché L2 compartida:} Las tres matrices en precisión simple ocupan $48\text{ KiB}$ para $N = 64$ y $192\text{ KiB}$ para $N = 128$, por lo que caben holgadamente dentro de la caché L2 de $512\text{ KiB}$. En $p = 1$, la inicialización previa a la ROI deja los arreglos calientes en L2, resultando en $0$ fallos L2 dentro de la ROI. Al escalar a $2$, $4$ y $8$ núcleos, los fallos L2 crecen de forma casi idéntica para ambos tamaños de matriz ($\approx 291 \to 509 \to 747$ en $N = 128$ frente a $292 \to 526 \to 752$ en $N = 64$). Esta invariancia respecto a $N$ confirma que los fallos no se deben a capacidad de las matrices, sino a fallos obligatorios (\textit{cold misses}) al inicializar las pilas y estructuras de control de los $p - 1$ hilos nuevos creados con \texttt{pthread\_create}.
+\end{enumerate}
+
+\subsection{Implicaciones para la Propuesta Arquitectónica (E6)}
+
+Mientras que el Experimento 2 mostró que ampliar un núcleo fuera de orden más allá de $W = 2$ aporta ganancias marginales inferiores al $2.1\,\%$, el Experimento 4 demuestra que multiplicar núcleos simples ($W = 2$) ofrece un retorno casi lineal ($7.90\times$ con $8$ núcleos en $N = 128$). Bajo el modelo de costo de la Ec.~\eqref{eq:cost_model}, cada núcleo con $W = 2$ y $\text{VL} = 128$ consume $2$ unidades de costo, dejando amplio margen dentro del presupuesto de $32$ unidades para combinar $4$ u $8$ núcleos con extensiones vectoriales SVE~\cite{stephens2017sve} en el Experimento 6.
