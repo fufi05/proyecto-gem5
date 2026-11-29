@@ -50,3 +50,24 @@ python3 scripts/reproducir_e5.py --benchmark gemm_paralelo
 El ejecutor comprueba el checksum de la matriz por tamaño (`26.1875` con `N=64` y `-48.75` con `N=128`). El resumen verifica las 12 corridas, toma el primer bloque de estadísticas, genera `results/e5/resumen/metricas_gemm_paralelo.csv` y escribe la tabla `gemm_coherencia.tex` en la misma carpeta. El informe carga esa tabla al compilar desde `report/`.
 
 Si gem5 se detiene durante el barrido, conserva la carpeta fallida con otro nombre y repite esa corrida y las faltantes con `--corrida ID` por cada una. Los identificadores están en `scripts/corridas_E5.csv`. El ejecutor evita sobrescribir las corridas existentes. Para publicar la evidencia, añade las carpetas nuevas y los dos resúmenes. Las salidas de E5 están cubiertas por `.gitignore`, por lo que estas rutas requieren `git add -f` cuando estén verificadas.
+
+### Experimento 6: propuestas bajo presupuesto
+
+Para ejecutar y resumir siete propuestas con `N=128`:
+
+```bash
+export GEM5_ROOT=/ruta/a/gem5
+bash scripts/run_e6.sh
+```
+
+El barrido incluye tres propuestas SVE de un núcleo y cuatro propuestas
+paralelas con pthreads. Todas usan O3, ROB=192 y costo
+`núcleos × (ancho/2 + VL/128) ≤ 32`; el resumen calcula rendimiento/costo
+como `1 / (simSeconds × costo)`. Las corridas comprueban el checksum
+`-48.75` y generan `results/e6.csv`. Las simulaciones multinúcleo usan cachés
+L1 privadas y L2 compartida.
+
+La selección del binario gem5 debe concordar con la configuración de caché:
+este barrido usa la jerarquía clásica y no compara MESI/MOESI. La evidencia de
+esos protocolos permanece en la rama E5; el gem5 ARM disponible para estas
+corridas está compilado con CHI, no con MESI_Two_Level ni MOESI_CMP_directory.

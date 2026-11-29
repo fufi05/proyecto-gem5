@@ -5,6 +5,7 @@ Uso: gem5.opt -d <outdir> configs/arm_se.py --bin bin/gemm_sve --args 64 --width
 import argparse
 from gem5.components.boards.simple_board import SimpleBoard
 from gem5.components.cachehierarchies.classic.private_l1_private_l2_cache_hierarchy import PrivateL1PrivateL2CacheHierarchy
+from gem5.components.cachehierarchies.classic.private_l1_shared_l2_cache_hierarchy import PrivateL1SharedL2CacheHierarchy
 from gem5.components.memory import SingleChannelDDR4_2400
 from gem5.components.processors.simple_processor import SimpleProcessor
 from gem5.components.processors.cpu_types import CPUTypes
@@ -17,6 +18,7 @@ CPUS = {"timing": CPUTypes.TIMING, "minor": CPUTypes.MINOR, "o3": CPUTypes.O3}
 p = argparse.ArgumentParser()
 p.add_argument("--bin", required=True)
 p.add_argument("--args", nargs="*", default=[])
+p.add_argument("-n", "--cores", type=int, default=1)
 p.add_argument("--cpu", choices=list(CPUS), default="o3")
 p.add_argument("--width", type=int, default=8)
 p.add_argument("--rob", type=int, default=192)
@@ -27,7 +29,7 @@ p.add_argument("--comsize", type=int, default=0, help=">0: fija forwardComSize y
 p.add_argument("--wb", type=int, default=8, help="wbWidth fijo (con wbWidth=ancho el O3 de v26 da panic de TimeBuffer)") # Esto después de probar con ancho variable.
 a = p.parse_args()
 
-proc = SimpleProcessor(cpu_type=CPUS[a.cpu], isa=ISA.ARM, num_cores=1, clk_freq="2GHz")
+proc = SimpleProcessor(cpu_type=CPUS[a.cpu], isa=ISA.ARM, num_cores=a.cores, clk_freq="2GHz")
 for c in proc.get_cores():
     cpu = c.core
     if a.cpu == "o3":               # ancho y ROB solo aplican al O3
@@ -43,12 +45,19 @@ for c in proc.get_cores():
         if a.wb:    
             cpu.wbWidth = a.wb
     cpu.isa[0].sve_vl_se = a.vl
+cache_hierarchy = (
+    PrivateL1SharedL2CacheHierarchy(l1d_size=a.l1, l1i_size=a.l1, l2_size=a.l2)
+    if a.cores > 1
+    else PrivateL1PrivateL2CacheHierarchy(
+        l1d_size=a.l1, l1i_size=a.l1, l2_size=a.l2
+    )
+)
+
 board = SimpleBoard(
     clk_freq="2GHz",
     processor=proc,
     memory=SingleChannelDDR4_2400("2GiB"),
-    cache_hierarchy=PrivateL1PrivateL2CacheHierarchy(
-        l1d_size=a.l1, l1i_size=a.l1, l2_size=a.l2),
+    cache_hierarchy=cache_hierarchy,
 )
 board.set_se_binary_workload(BinaryResource(a.bin), arguments=a.args)
 
