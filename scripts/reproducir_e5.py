@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Regenera el CSV y los gráficos de falso compartido del E5."""
+"""Regenera los resúmenes del microbenchmark o del GEMM paralelo de E5."""
 
 import argparse
 from configparser import Error as ConfigError
 import csv
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from ejecutar_e5 import PROTOCOLS
@@ -13,6 +13,7 @@ from registrar_e5 import HERE, register, write_csv
 
 CORES = (2, 4, 8)
 VARIANTS = ("nopad", "pad")
+GEMM_SIZES = (64, 128)
 METRICS = (
     ("invalidaciones", "Invalidaciones explícitas de L1"),
     ("mensajes_coherencia", "Pasos de mensajes por conmutador"),
@@ -21,21 +22,24 @@ METRICS = (
 )
 
 
-def load_runs(plan, workdir):
+def load_runs(plan, workdir, benchmark):
     with plan.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         columns = list(reader.fieldnames or [])
-        rows = [row for row in reader if row["benchmark"] == "false_sharing"]
+        rows = [row for row in reader if row["benchmark"] == benchmark]
 
-    expected = {(protocol, variant, cores) for protocol in PROTOCOLS
-                for variant in VARIANTS for cores in CORES}
-    planned = {(row["protocolo"], row["variante"], int(row["nucleos"])) for row in rows}
+    group_field = "variante" if benchmark == "false_sharing" else "gemm_n"
+    groups = VARIANTS if benchmark == "false_sharing" else tuple(map(str, GEMM_SIZES))
+    expected = {(protocol, group, cores) for protocol in PROTOCOLS
+                for group in groups for cores in CORES}
+    planned = {(row["protocolo"], row[group_field], int(row["nucleos"])) for row in rows}
     if planned != expected or len(rows) != len(expected):
-        raise ValueError("Se requieren las 12 combinaciones únicas de protocolo, relleno y núcleos")
+        raise ValueError(f"{benchmark}: se requieren las 12 combinaciones del barrido")
 
     for row in rows:
         stats = workdir / row["stats_txt"]
-        values = register(row, stats, stats.parent, 1, require_false_sharing_roi=True)
+        values = register(row, stats, stats.parent, 1,
+                          require_false_sharing_roi=benchmark == "false_sharing")
         if values["estado"] != "stats_y_evidencia_revisadas":
             raise ValueError(f"{row['corrida_id']}: {values['observaciones']}")
         row.update(values)
@@ -79,30 +83,87 @@ def plot(rows, target):
     plt.close(fig)
 
 
+def write_gemm_table(rows, target):
+    by_case = {(row["protocolo"], int(row["gemm_n"]), int(row["nucleos"])): row for row in rows}
+    metrics = (
+        ("invalidaciones", "Inv. L1", 0),
+        ("mensajes_coherencia", "Pasos de mensajes", 0),
+        ("latencia_media_fallo", "Lat. (ciclos)", 2),
+        ("tiempo_simulado_ms", "Tiempo (ms)", 4),
+    )
+    lines = [
+        r"\begin{table*}[!t]",
+        r"\centering",
+        r"\caption{GEMM paralelo en E5. Métricas del primer bloque de estadísticas (ROI).}",
+        r"\label{tab:e5_gemm}",
+        r"\begin{tabular}{rr*{8}{r}}",
+        r"\hline",
+        " & ".join(["", ""] + [
+            rf"\multicolumn{{2}}{{c}}{{{label}}}" for _, label, _ in metrics
+        ]) + r" \\",
+        " & ".join(["$N$", "Núcleos"] + ["MESI", "MOESI"] * len(metrics)) + r" \\",
+        r"\hline",
+    ]
+    for size in GEMM_SIZES:
+        for cores in CORES:
+            protocol_rows = [by_case[protocol, size, cores] for protocol in PROTOCOLS]
+            fields = [str(size), str(cores)]
+            for key, _, precision in metrics:
+                fields.extend(format(Decimal(row[key]), f".{precision}f").replace(".", "{,}")
+                              for row in protocol_rows)
+            lines.append(" & ".join(fields) + r" \\")
+    lines.extend((r"\hline", r"\end{tabular}", r"\end{table*}", ""))
+    comparisons = [
+        (Decimal(by_case[PROTOCOLS[0], size, cores]["tiempo_simulado_ms"]),
+         Decimal(by_case[PROTOCOLS[1], size, cores]["tiempo_simulado_ms"]))
+        for size in GEMM_SIZES for cores in CORES
+    ]
+    mesi_faster = sum(mesi < moesi for mesi, moesi in comparisons)
+    moesi_faster = sum(moesi < mesi for mesi, moesi in comparisons)
+    ties = len(comparisons) - mesi_faster - moesi_faster
+    lines.append(
+        f"De los {len(comparisons)} pares con igual tamaño y número de núcleos, "
+        f"MESI registró un tiempo menor en {mesi_faster}, MOESI en {moesi_faster} "
+        f"y hubo {ties} empates a la precisión del CSV."
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, default=HERE / "corridas_E5.csv", help="CSV de corridas")
     parser.add_argument("--trabajo", type=Path, default=HERE.parent,
                         help="Raíz de las rutas de estadísticas del CSV")
     parser.add_argument("--salida", type=Path, help="Carpeta de salida (por defecto, results/e5/resumen)")
+    parser.add_argument("--benchmark", choices=("false_sharing", "gemm_paralelo"),
+                        default="false_sharing", help="Carga de trabajo que se va a resumir")
     args = parser.parse_args()
     destination = args.salida or args.trabajo / "results/e5/resumen"
-    csv_output = destination / "metricas_falso_compartido.csv"
-    chart = destination / "falso_compartido.png"
+    gemm = args.benchmark == "gemm_paralelo"
+    if gemm:
+        csv_output = destination / "metricas_gemm_paralelo.csv"
+        artifact = destination / "gemm_coherencia.tex"
+    else:
+        csv_output = destination / "metricas_falso_compartido.csv"
+        artifact = destination / "falso_compartido.png"
     if csv_output.resolve() == args.csv.resolve():
         parser.error("El CSV de salida debe ser distinto del CSV de corridas")
 
     try:
-        rows, columns = load_runs(args.csv, args.trabajo)
+        rows, columns = load_runs(args.csv, args.trabajo, args.benchmark)
         destination.mkdir(parents=True, exist_ok=True)
-        plot(rows, chart)
+        if gemm:
+            write_gemm_table(rows, artifact)
+        else:
+            plot(rows, artifact)
         write_csv(csv_output, columns, rows)
     except ImportError as exc:
         parser.exit(1, f"Error al importar Matplotlib: {exc}\n")
     except (OSError, ValueError, KeyError, InvalidOperation, ConfigError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 
-    print(f"{len(rows)} corridas verificadas\n{csv_output}\n{chart}")
+    print(f"{len(rows)} corridas verificadas\n{csv_output}\n{artifact}")
 
 
 if __name__ == "__main__":
