@@ -26,7 +26,9 @@ def load_e2_data(csv_path):
 def main():
     project_dir = Path(__file__).resolve().parent.parent
     csv_path = project_dir / "results" / "e2.csv"
-    out_path = project_dir / "report" / "e2_superscalar.png"
+    figures_dir = project_dir / "report" / "figures"
+    figures_dir.mkdir(parents=True, exist_ok=True)
+    out_path = figures_dir / "e2_superscalar.png"
 
     data = load_e2_data(csv_path)
     widths = [1, 2, 4, 8]
