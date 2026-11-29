@@ -88,37 +88,52 @@ def parse_run_directory(run_dir):
     l1d_misses = get_first_available(stats, [
         "system.cpu.dcache.overallMisses::total",
         "system.cpu.dcache.overall_misses::total",
-    ])
+    ], default="0")
     l1d_miss_rate = get_first_available(stats, [
         "system.cpu.dcache.overallMissRate::total",
         "system.cpu.dcache.overall_miss_rate::total",
-    ])
+    ], default="0.000000")
     l2_misses = get_first_available(stats, [
         "system.l2.overallMisses::total",
         "system.l2.overall_misses::total",
-    ])
+    ], default="0")
     l2_miss_rate = get_first_available(stats, [
         "system.l2.overallMissRate::total",
         "system.l2.overall_miss_rate::total",
-    ])
+    ], default="0.000000")
 
     # Metricas adicionales para E2 (Superescalar O3CPU)
     rob_full = get_first_available(stats, [
         "system.cpu.rename.ROBFullEvents",
         "system.cpu.rename.robFullEvents",
-    ])
+    ], default="0")
     iq_full = get_first_available(stats, [
         "system.cpu.rename.IQFullEvents",
         "system.cpu.iew.iewIQFullEvents",
-    ])
+    ], default="0")
+    lsq_full = get_first_available(stats, [
+        "system.cpu.rename.LSQFullEvents",
+        "system.cpu.iew.lsqFullEvents",
+    ], default="0")
+    full_regs = get_first_available(stats, [
+        "system.cpu.rename.fullRegistersEvents",
+        "system.cpu.rename.FullRegisterEvents",
+    ], default="0")
     branch_mispred = get_first_available(stats, [
         "system.cpu.commit.branchMispredicts",
         "system.cpu.iew.branchMispredicts",
         "system.cpu.branchPred.condIncorrect",
     ])
+    run_name = Path(run_dir).name
+    width_val, rob_val = "", ""
+    if run_name.startswith("w") and "_rob" in run_name:
+        parts = run_name[1:].split("_rob", 1)
+        width_val, rob_val = parts[0], parts[1]
 
     return {
-        "run": Path(run_dir).name,
+        "run": run_name,
+        "issue_width": width_val,
+        "rob_entries": rob_val,
         "sim_seconds": sim_seconds,
         "sim_ticks": sim_ticks,
         "sim_insts": sim_insts,
@@ -131,6 +146,8 @@ def parse_run_directory(run_dir):
         "l2_miss_rate": l2_miss_rate,
         "rob_full_events": rob_full,
         "iq_full_events": iq_full,
+        "lsq_full_events": lsq_full,
+        "full_reg_events": full_regs,
         "branch_mispredicts": branch_mispred,
     }
 
@@ -153,9 +170,10 @@ def main():
                 rows.append(row)
 
     fieldnames = [
-        "run", "sim_seconds", "sim_ticks", "sim_insts", "num_cycles",
+        "run", "issue_width", "rob_entries", "sim_seconds", "sim_ticks", "sim_insts", "num_cycles",
         "ipc", "cpi", "l1d_misses", "l1d_miss_rate", "l2_misses",
-        "l2_miss_rate", "rob_full_events", "iq_full_events", "branch_mispredicts"
+        "l2_miss_rate", "rob_full_events", "iq_full_events",
+        "lsq_full_events", "full_reg_events", "branch_mispredicts"
     ]
 
     writer = csv.DictWriter(sys.stdout, fieldnames=fieldnames)
