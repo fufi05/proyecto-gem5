@@ -118,3 +118,14 @@ factor.
 Para $N=128$, S2 (un núcleo, ancho 4 y VL=256) ofrece el mejor rendimiento
 por costo, con 525.2~GEMM/s por unidad. S3 (ancho 8 y VL=512) alcanza el
 mayor rendimiento y el menor tiempo medido: 0.284~ms.
+
+En cuanto a la sensibilidad del diseño, reducir el presupuesto límite de 32 a
+16 unidades descarta únicamente la configuración P8W4 (costo 24), manteniendo
+intactos los óptimos de Pareto S2 (costo 4) y S3 (costo 8), así como P8 (costo 16).
+Por el contrario, al escalar el problema a $N=1024$, las tres matrices en
+precisión simple ocupan $12\text{ MiB}$ ($4\text{ MiB}$ por matriz), desbordando
+por $24\times$ la caché L2 de $512\text{ KiB}$ hacia memoria principal (DRAM);
+en ese régimen limitado por ancho de banda de memoria, la ventaja de un solo
+núcleo con $\text{VL}=512$ se atenúa por fallos de capacidad en L2, haciendo
+indispensable combinar bloqueo de caché (\textit{tiling}) con paralelismo
+multinúcleo y SVE.
