@@ -93,18 +93,18 @@
 
 | Competencia | Nivel Inicial | Nivel Final | Cambio ($\Delta$) | Evidencia concreta que sustenta el nivel final alcanzado |
 |---|:---:|:---:|:---:|---|
-| 1. Comprensión del problema y modelo de costo | 1 | 3 | **+2** | Demostré cuantitativamente en `e2.tex` que $W=2$ ($1.0$ unidad de costo/núcleo) captura el $97.9\%$ del IPC de $W=8$ ($4.0$ unidades/núcleo), liberando presupuesto para `VL` y número de núcleos en E6. |
-| 2. Fundamentos de arquitectura | 1 | 3 | **+2** | Expliqué con datos reales la transición del límite de rendimiento entre ancho de tubería ($W=1$), capacidad del ROB ($\text{ROB} \in \{32,64\}$) y saturación de la cola de cargas LSQ + dependencia RAW ($\text{ROB}=192$). |
-| 3. Configuración de gem5 | 0 | 3 | **+3** | Configuré `O3CPU` con jerarquía clásica L1D/L2 y barrido paramétrico de 6 variables microarquitectónicas en `scripts/run_e2.sh`. |
+| 1. Comprensión del problema y modelo de costo | 1 | 3 | **+2** | Demostré en `e2.tex` por qué $W=8$ ($4.0$ unidades/núcleo) es ineficiente en costo-rendimiento ($+2.1\%$ en kernel con acumulador y $+5.5\%$ en `scalar_unroll` frente a $W=4$), justificando priorizar $W \in \{2, 4\}$ en E6. |
+| 2. Fundamentos de arquitectura | 1 | 3 | **+2** | Expliqué con datos reales la transición del cuello de botella entre ancho de tubería ($W=1$), capacidad del ROB ($\text{ROB} \in \{32,64\}$), dependencia RAW sobre registros acumuladores y saturación de colas IQ/LSQ ($\text{ROB}=192$). |
+| 3. Configuración de gem5 | 0 | 3 | **+3** | Configuré `O3CPU` con jerarquía clásica L1D/L2 y barrido paramétrico de 6 variables microarquitectónicas en `scripts/run_e2.sh`, e integré resultados con `configs/arm_se.py`. |
 | 4. Preparación del entorno | 0 | 3 | **+3** | Compilé `build/ARM_MESI/gem5.opt` mediante Kconfig en Docker con límites de recursos y `libm5.a` con la toolchain cruzada `aarch64-linux-gnu-gcc` 13.3.0. |
-| 5. Ejecución de simulaciones | 0 | 3 | **+3** | Ejecuté y validé las 12 corridas superescalares ($12\,747\,785$ instrucciones exactas en la ROI por corrida) en lotes paralelos controlados. |
+| 5. Ejecución de simulaciones | 0 | 3 | **+3** | Ejecuté y validé las 12 corridas del kernel `i-j-k` ($12\,747\,785$ instrucciones en la ROI) e integré las 48 corridas de la base común (`scalar` y `scalar_unroll`, $N=64$ y $N=128$). |
 | 6. Programación de cargas de trabajo | 1 | 3 | **+2** | Implementé `src/gemm_scalar.c` con aislamiento de ROI (`m5_reset_stats`/`m5_dump_stats`), compilación dual nativa/ARM y bloqueo de autovectorización NEON. |
-| 7. Diseño experimental | 1 | 3 | **+2** | Diseñé y ejecuté el experimento factorial completo $4 \times 3$ manteniendo invariantes el binario, el tamaño $N=128$ y la jerarquía de caché. |
-| 8. Recolección de resultados | 0 | 3 | **+3** | Construí `scripts/parse_stats.py` para extraer exclusivamente el primer bloque de `stats.txt` y normalizar contadores omitidos por valor cero. |
-| 9. Análisis de métricas | 1 | 3 | **+2** | Correlacioné la tasa de fallos de L1D ($\approx 5.4\%$ por acceso por columnas a $B$) con los $3.40\text{M}$ de `ROBFullEvents` y los $12\,896$ `LSQFullEvents`. |
-| 10. Diagnóstico y resolución de problemas | 0 | 3 | **+3** | Resolví 3 fallos críticos reales: error Kconfig (`No config found`), colapso de RAM del sistema anfitrión (OOM en `-j8`) y aborto C++ en `LSQUnit::completeDataAccess` por `wbWidth`. |
-| 11. Reproducibilidad y gestión del trabajo | 2 | 3 | **+1** | Automatización completa donde un único comando (`./scripts/run_e2.sh`) compila, simula, extrae `results/e2.csv` y genera `report/figures/e2_superscalar.png`. |
-| 12. Colaboración y comunicación técnica | 2 | 3 | **+1** | Desacoplamiento modular del informe en LaTeX (`report/sections/e2.tex`) y bitácoras individuales (`AC_Anthony.md`) para eliminar conflictos en Git. |
+| 7. Diseño experimental | 1 | 3 | **+2** | Diseñé y analicé el experimento factorial $4 \times 3$ contrastando el efecto del orden de bucles (`i-j-k` vs. `i-k-j`) y del desenrollado (`scalar_unroll`) sobre el ILP disponible. |
+| 8. Recolección de resultados | 0 | 3 | **+3** | Construí `scripts/parse_stats.py` con soporte dual para jerarquías `system.cpu` y `board.processor.cores.core` (`gem5-stdlib`), aislando estrictamente el primer bloque (ROI) de `stats.txt`. |
+| 9. Análisis de métricas | 1 | 3 | **+2** | Correlacioné fallos L1D, `ROBFullEvents` (hasta $5.01\text{M}$ en `scalar` y $3.01\text{M}$ en `scalar_unroll`), `IQFullEvents` ($1\,415$) y `LSQFullEvents` ($4\,838$ y $12\,896$) con la saturación del IPC. |
+| 10. Diagnóstico y resolución de problemas | 0 | 3 | **+3** | Resolví 4 problemas reales: error Kconfig (`No config found`), colapso OOM en `-j8`, aborto C++ en `LSQUnit::completeDataAccess` por `wbWidth` y diferencias de prefijos en `stats.txt`. |
+| 11. Reproducibilidad y gestión del trabajo | 2 | 3 | **+1** | Automatización reproducible con `scripts/parse_stats.py` y `scripts/plot_e2.py` que regeneran `results/e2.csv` y `report/figures/e2_superscalar.png`. |
+| 12. Colaboración y comunicación técnica | 2 | 3 | **+1** | Desacoplamiento modular en `AC_Anthony.md` y `report/sections/e2.tex`, y alineación metodológica de E2 con la línea base común de E1, E3 y E6. |
 
 ### 2. Evaluación Crítica de la Eficacia de las Estrategias de Aprendizaje
 
