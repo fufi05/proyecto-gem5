@@ -74,25 +74,28 @@ P8W4 & 8 & 4 & 128 & 24 & 1.060 &  943.4 &  39.3\\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.74\columnwidth]{figures/fig5_e6_rendimiento.pdf}
-\caption{E6(a): rendimiento GEMM medido por propuesta. Las tramas distinguen SVE de \texttt{pthreads}.}
-\label{fig:e6_gemms}
-\vspace{-6pt}
-\end{figure}
-
-\begin{figure}[!ht]
+\begin{minipage}{0.32\textwidth}
 \centering
-\includegraphics[width=0.74\columnwidth]{figures/fig6_e6_rend_costo.pdf}
-\caption{E6(b): rendimiento por unidad de costo para las siete propuestas.}
-\label{fig:e6_perf_cost}
-\vspace{4pt}
-\includegraphics[width=0.74\columnwidth]{figures/fig7_e6_pareto.pdf}
-\caption{E6(c): rendimiento frente a costo; se muestran las siete propuestas y el frente de Pareto.}
-\label{fig:e6_pareto}
-\vspace{-6pt}
-\end{figure}
+\includegraphics[width=\linewidth]{figures/fig5_e6_rendimiento.pdf}\\[-2pt]
+\small (a) Rendimiento GEMM medido por propuesta.\label{fig:e6_gemms}
+\end{minipage}
+\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/fig6_e6_rend_costo.pdf}\\[-2pt]
+\small (b) Rendimiento por unidad de costo.\label{fig:e6_perf_cost}
+\end{minipage}
+\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/fig7_e6_pareto.pdf}\\[-2pt]
+\small (c) Rendimiento frente a costo y frente de Pareto.\label{fig:e6_pareto}
+\end{minipage}
+\caption{Resumen gráfico de los resultados del Experimento 6. Las tres vistas usan las mismas siete propuestas.}
+\label{fig:e6_summary}
+\end{figure*}
 
 \subsection{Análisis de los resultados}
 

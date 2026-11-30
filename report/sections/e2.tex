@@ -5,32 +5,36 @@ Para evaluar los límites del paralelismo a nivel de instrucción (ILP) en un n�
 
 \begin{table*}[!t]
 \centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
 \caption{Resultados del Experimento 2 en \texttt{O3CPU} (L1D $32\text{ KiB}$, L2 $512\text{ KiB}$): Escalar Base vs.\ Escalar Desenrollado ($N = 64$ y $N = 128$)}
 \label{tab:e2_results}
-\begin{tabular}{ccrrrrrrrrc}
+\begin{tabular}{lccrrrrrr}
 \hline
-\textbf{Kernel} & \textbf{$W$} & \textbf{ROB} & \textbf{IPC ($N=64$)} & \textbf{ROBFull ($N=64$)} & \textbf{Ciclos ($N=128$)} & \textbf{IPC ($N=128$)} & \textbf{Tasa L1D (\%)} & \textbf{ROBFull ($N=128$)} & \textbf{IQFull / LSQFull} & \textbf{Saltos Fallidos} \\
+\textbf{Kernel} & \textbf{$W$} & \textbf{ROB} &
+\textbf{IPC64} & \textbf{IPC128} & \textbf{Ciclos128} &
+\textbf{L1D128 (\%)} & \textbf{ROBFull128} & \textbf{IQ/LSQ128} \\
 \hline
-\texttt{scalar} (base) & 1 & 32  & 0.8863 & 32      & 16\,788\,146 & 0.8803 & 0.09 & 18         & 0 / 0        & 16\,521 \\
-\texttt{scalar} (base) & 1 & 192 & 0.9698 & 0       & 16\,771\,713 & 0.8812 & 0.05 & 0          & 0 / 0        & 16\,524 \\
-\texttt{scalar} (base) & 2 & 32  & 0.8866 & 313\,452 & 16\,780\,060 & 0.8808 & 0.12 & 2\,564\,749 & 0 / 0        & 16\,523 \\
-\texttt{scalar} (base) & 2 & 192 & 0.8866 & 0       & 16\,779\,277 & 0.8808 & 0.12 & 0          & 0 / 18       & 16\,524 \\
-\texttt{scalar} (base) & 4 & 192 & 0.8893 & 5       & 16\,767\,052 & 0.8814 & 0.12 & 5          & 0 / 272      & 16\,523 \\
-\texttt{scalar} (base) & 8 & 64  & 0.8867 & 630\,732 & 16\,780\,021 & 0.8808 & 0.06 & 5\,013\,758 & 0 / 0        & 16\,526 \\
-\texttt{scalar} (base) & 8 & 192 & 0.8894 & 25      & 16\,766\,627 & 0.8815 & 0.12 & 21         & 82\,423 / 20  & 16\,522 \\
+\texttt{scalar} & 1 & 32  & 0.8863 & 0.8803 & 16\,788\,146 & 0.09 & 18         & 0 / 0 \\
+\texttt{scalar} & 1 & 192 & 0.9698 & 0.8812 & 16\,771\,713 & 0.05 & 0          & 0 / 0 \\
+\texttt{scalar} & 2 & 32  & 0.8866 & 0.8808 & 16\,780\,060 & 0.12 & 2\,564\,749 & 0 / 0 \\
+\texttt{scalar} & 2 & 192 & 0.8866 & 0.8808 & 16\,779\,277 & 0.12 & 0          & 0 / 18 \\
+\texttt{scalar} & 4 & 192 & 0.8893 & 0.8814 & 16\,767\,052 & 0.12 & 5          & 0 / 272 \\
+\texttt{scalar} & 8 & 64  & 0.8867 & 0.8808 & 16\,780\,021 & 0.06 & 5\,013\,758 & 0 / 0 \\
+\texttt{scalar} & 8 & 192 & 0.8894 & 0.8815 & 16\,766\,627 & 0.12 & 21         & 82\,423 / 20 \\
 \hline
-\texttt{scalar\_unroll} & 1 & 32  & 0.9427 & 3       & 12\,276\,075 & 0.9263 & 0.16 & 191        & 0 / 0        & 16\,524 \\
-\texttt{scalar\_unroll} & 1 & 64  & 0.9982 & 0       & 11\,538\,995 & 0.9855 & 0.06 & 0          & 0 / 0        & 16\,524 \\
-\texttt{scalar\_unroll} & 1 & 192 & 0.9982 & 0       & 11\,538\,995 & 0.9855 & 0.06 & 0          & 0 / 0        & 16\,524 \\
-\texttt{scalar\_unroll} & 2 & 32  & 1.1919 & 117\,068 &  9\,720\,872 & 1.1698 & 0.07 & 1\,246\,231 & 0 / 0        & 16\,524 \\
-\texttt{scalar\_unroll} & 2 & 64  & 1.8311 & 24\,526  &  6\,427\,835 & 1.7691 & 0.07 & 132\,758   & 0 / 0        & 16\,526 \\
-\texttt{scalar\_unroll} & 2 & 192 & 1.9725 & 0       &  5\,950\,707 & 1.9109 & 0.07 & 0          & 0 / 0        & 16\,527 \\
-\texttt{scalar\_unroll} & 4 & 32  & 1.2002 & 268\,891 &  9\,654\,628 & 1.1778 & 0.10 & 2\,129\,493 & 0 / 0        & 16\,524 \\
-\texttt{scalar\_unroll} & 4 & 64  & 2.0816 & 128\,390 &  5\,673\,975 & 2.0041 & 0.12 & 1\,014\,922 & 0 / 0        & 16\,526 \\
-\texttt{scalar\_unroll} & 4 & 192 & 2.6742 & 0       &  4\,447\,296 & 2.5569 & 0.23 & 0          & 0 / 1        & 16\,526 \\
-\texttt{scalar\_unroll} & 8 & 32  & 1.2106 & 382\,834 &  9\,646\,753 & 1.1788 & 0.14 & 3\,014\,739 & 0 / 0        & 16\,524 \\
-\texttt{scalar\_unroll} & 8 & 64  & 2.2004 & 179\,951 &  5\,286\,133 & 2.1512 & 0.13 & 1\,454\,273 & 0 / 0        & 16\,526 \\
-\texttt{scalar\_unroll} & 8 & 192 & 2.8274 & 0       &  4\,214\,174 & 2.6984 & 0.12 & 0          & 1\,415 / 4\,838 & 16\,526 \\
+\texttt{scalar\_unroll} & 1 & 32  & 0.9427 & 0.9263 & 12\,276\,075 & 0.16 & 191        & 0 / 0 \\
+\texttt{scalar\_unroll} & 1 & 64  & 0.9982 & 0.9855 & 11\,538\,995 & 0.06 & 0          & 0 / 0 \\
+\texttt{scalar\_unroll} & 1 & 192 & 0.9982 & 0.9855 & 11\,538\,995 & 0.06 & 0          & 0 / 0 \\
+\texttt{scalar\_unroll} & 2 & 32  & 1.1919 & 1.1698 &  9\,720\,872 & 0.07 & 1\,246\,231 & 0 / 0 \\
+\texttt{scalar\_unroll} & 2 & 64  & 1.8311 & 1.7691 &  6\,427\,835 & 0.07 & 132\,758   & 0 / 0 \\
+\texttt{scalar\_unroll} & 2 & 192 & 1.9725 & 1.9109 &  5\,950\,707 & 0.07 & 0          & 0 / 0 \\
+\texttt{scalar\_unroll} & 4 & 32  & 1.2002 & 1.1778 &  9\,654\,628 & 0.10 & 2\,129\,493 & 0 / 0 \\
+\texttt{scalar\_unroll} & 4 & 64  & 2.0816 & 2.0041 &  5\,673\,975 & 0.12 & 1\,014\,922 & 0 / 0 \\
+\texttt{scalar\_unroll} & 4 & 192 & 2.6742 & 2.5569 &  4\,447\,296 & 0.23 & 0          & 0 / 1 \\
+\texttt{scalar\_unroll} & 8 & 32  & 1.2106 & 1.1788 &  9\,646\,753 & 0.14 & 3\,014\,739 & 0 / 0 \\
+\texttt{scalar\_unroll} & 8 & 64  & 2.2004 & 2.1512 &  5\,286\,133 & 0.13 & 1\,454\,273 & 0 / 0 \\
+\texttt{scalar\_unroll} & 8 & 192 & 2.8274 & 2.6984 &  4\,214\,174 & 0.12 & 0          & 1\,415 / 4\,838 \\
 \hline
 \end{tabular}
 \end{table*}
