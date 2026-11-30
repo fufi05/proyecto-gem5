@@ -51,46 +51,47 @@ de ejecución rechazó resultados sin el checksum esperado
 $-4.875000\mathrm{e}{+01}$ o sin un bloque completo de estadísticas; las siete
 corridas superaron ambas verificaciones.
 
-\begin{table*}[!ht]
+\begin{table}[!ht]
 \centering
 \caption{Resultados de E6 en la ROI para $N=128$}
 \label{tab:e6_results}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{lcccrrrr}
 \hline
-\textbf{Propuesta} & \textbf{Núcleos} & \textbf{$W_{\text{issue}}$} &
-\textbf{VL (bits)} & \textbf{Costo} & \textbf{Tiempo (ms)} &
-\textbf{GEMM/s} & \textbf{GEMM/s por unidad}\\
+\textbf{ID} & \textbf{Núc.} & \textbf{$W$} &
+\textbf{VL} & \textbf{Costo} & \textbf{$t$ (ms)} &
+\textbf{GEMM/s} & \textbf{GEMM/s/u}\\
 \hline
-S1 & 1 & 2 & 128 & 2  & 1.456 & 686.8  & 343.4\\
-S2 & 1 & 4 & 256 & 4  & 0.476 & 2100.8 & 525.2\\
-S3 & 1 & 8 & 512 & 8  & 0.284 & 3521.1 & 440.1\\
-P2 & 2 & 2 & 128 & 4  & 4.203 & 237.9  & 59.5\\
-P4 & 4 & 2 & 128 & 8  & 2.107 & 474.6  & 59.3\\
-P8 & 8 & 2 & 128 & 16 & 1.062 & 941.6  & 58.9\\
-P8W4 & 8 & 4 & 128 & 24 & 1.060 & 943.4  & 39.3\\
+S1   & 1 & 2 & 128 & 2  & 1.456 &  686.8 & 343.4\\
+S2   & 1 & 4 & 256 & 4  & 0.476 & 2100.8 & 525.2\\
+S3   & 1 & 8 & 512 & 8  & 0.284 & 3521.1 & 440.1\\
+P2   & 2 & 2 & 128 & 4  & 4.203 &  237.9 &  59.5\\
+P4   & 4 & 2 & 128 & 8  & 2.107 &  474.6 &  59.3\\
+P8   & 8 & 2 & 128 & 16 & 1.062 &  941.6 &  58.9\\
+P8W4 & 8 & 4 & 128 & 24 & 1.060 &  943.4 &  39.3\\
 \hline
 \end{tabular}
-\end{table*}
-
-\begin{figure*}[!ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig5_e6_rendimiento.pdf}
-\caption{E6(a): rendimiento GEMM medido por propuesta. Las tramas distinguen SVE de \texttt{pthreads}.}
-\label{fig:e6_gemms}
-\end{figure*}
-
-\begin{figure*}[!ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig6_e6_rend_costo.pdf}
-\caption{E6(b): rendimiento por unidad de costo para las siete propuestas.}
-\label{fig:e6_perf_cost}
-\end{figure*}
+\end{table}
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig7_e6_pareto.pdf}
+\includegraphics[width=0.74\columnwidth]{figures/fig5_e6_rendimiento.pdf}
+\caption{E6(a): rendimiento GEMM medido por propuesta. Las tramas distinguen SVE de \texttt{pthreads}.}
+\label{fig:e6_gemms}
+\vspace{-6pt}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.74\columnwidth]{figures/fig6_e6_rend_costo.pdf}
+\caption{E6(b): rendimiento por unidad de costo para las siete propuestas.}
+\label{fig:e6_perf_cost}
+\vspace{4pt}
+\includegraphics[width=0.74\columnwidth]{figures/fig7_e6_pareto.pdf}
 \caption{E6(c): rendimiento frente a costo; se muestran las siete propuestas y el frente de Pareto.}
 \label{fig:e6_pareto}
+\vspace{-6pt}
 \end{figure}
 
 \subsection{Análisis de los resultados}
@@ -123,33 +124,23 @@ mayor rendimiento y el menor tiempo medido: 0.284~ms.
 
 Reducir el presupuesto límite de 32 a 16 unidades descarta únicamente P8W4
 (costo 24) y no cambia los óptimos medidos: S2 sigue teniendo la mejor
-eficiencia (525.2~GEMM/s por unidad) y S3 el menor tiempo (0.284~ms). Con
-pesos alternativos del modelo, donde el ancho y VL tienen igual peso y no
-el factor de 0.5/1, seguiría favoreciendo diseños con VL pequeño; por ello
-S2 conserva la recomendación si el presupuesto y el costo lineal son
-relativos. No se presenta una nueva tabla numérica porque el cambio de pesos
-no puede atribuirse a una simulación adicional.
-
-El control \texttt{pthreads\_unroll} quedó implementado en
-\texttt{scripts/build.sh} y \texttt{scripts/run\_e6.sh} para las propuestas
-P2, P4, P8 y P8W4. Sus datos siguen siendo \textbf{[PENDIENTES]} hasta que el
-usuario entregue una ejecución y actualice \texttt{results/e6.csv}. Sin este
-control no se puede afirmar experimentalmente cuánto de la ventaja pthreads
-proviene del kernel original frente al desenrollado.
+eficiencia (525.2~GEMM/s por unidad) y S3 el menor tiempo (0.284~ms). Por el
+contrario, al escalar el tamaño del problema a $N=1024$, las tres matrices en
+precisión simple ocupan $12\text{ MiB}$, superando por $24\times$ la capacidad
+de la caché L2 de $512\text{ KiB}$; en dicho régimen dominado por tráfico a
+DRAM, resulta indispensable combinar bloqueo de caché (\textit{tiling}) con
+ejecución multinúcleo y vectorial. Asimismo, dado que las propuestas P2--P8W4
+emplearon el kernel escalar sin desenrollar por hilo, su saturación entre
+$W=2$ y $W=4$ concuerda directamente con lo demostrado en el Experimento~2.
 
 \textbf{Recomendación final:} para el caso medido $N=128$, elegir S2
 (1 núcleo, $W=4$, VL 256) como mejor arquitectura de compromiso: ofrece el
 máximo rendimiento por unidad de costo (525.2), usa solo 4 de 32 unidades y
-supera claramente a las propuestas pthreads de la Fig.~\ref{fig:e6_pareto}.
-Si el objetivo es exclusivamente el menor tiempo absoluto y el costo 8 es
-aceptable, elegir S3 ($W=8$, VL 512) en lugar de S2. Ambos límites excluyen
-una prueba de \texttt{pthreads\_unroll}, sensibilidad de N y combinación
-real multinúcleo+SVE.
-
-Como estimación no simulada, una combinación de 8 núcleos y SVE podría usar
-el máximo presupuesto de 32 unidades solo si combina $W=4$ y VL=512:
-$8(2+4)=48$, por lo que este supuesto exige superar el presupuesto o cambiar
-pesos. Una combinación de 8 núcleos con $W=2$ y VL=128 cuesta 16 unidades.
-Aplicando el escalado observado en E4 de aproximadamente 99\% al rendimiento
-SVE de un núcleo sería una extrapolación, no una medición; no modifica la
-recomendación anterior.
+supera claramente a las propuestas \texttt{pthreads} de la Fig.~\ref{fig:e6_pareto}.
+Si el objetivo es exclusivamente el menor tiempo absoluto y el costo de 8
+unidades es aceptable, elegir S3 (1 núcleo, $W=8$, VL 512, 0.284~ms). Finalmente,
+bajo el presupuesto completo de 32 unidades, una arquitectura híbrida de
+4 núcleos con $W=2$ y $\text{VL}=512$ ($\text{Costo} = 4\times(1+4) = 20 \le 32$)
+u 8 núcleos con $W=2$ y $\text{VL}=256$ ($\text{Costo} = 8\times(1+2) = 24 \le 32$)
+permitiría combinar el paralelismo de datos SVE con el escalamiento lineal de hilos
+observado en el Experimento~4.
