@@ -32,17 +32,13 @@ Regenera `results/e1.csv` y las figuras `report/figures/fig1_e1_cpu.{pdf,png}` y
 `N=64,128`, CPU `TimingSimple`, `Minor` y `O3`, ancho 8 y ROB 192.
 Tiempo aproximado: `[PENDIENTE: medición del usuario]`.
 
-### Experimento 2: arquitectura superescalar
-
-E2 reutiliza el barrido ya generado por E3 y no inicia nuevas simulaciones:
-
+### Experimento 2: Arquitectura Superescalar (Ancho y ROB)
+Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`W = 1, 2, 4, 8` y `ROB = 32, 64, 192` con `N = 128`), extraer el CSV de la ROI y generar el gráfico:
 ```bash
-bash scripts/run_e2.sh
+./scripts/run_e2.sh
 ```
-
-Regenera `results/e2.csv` y `report/figures/e2_superscalar.png` a partir de
-las corridas comunes de `scalar` y `scalar_unroll` para `N=64,128`,
-`W=1,2,4,8` y `ROB=32,64,192`.
+- **Salidas generadas:** `results/e2.csv` y `report/figures/e2_superscalar.png`.
+- **Análisis en LaTeX:** `report/sections/e2.tex`.
 
 ### Experimento 3: barrido de ancho, ROB y SVE
 
@@ -57,16 +53,7 @@ Regenera `results/e3.csv` y las figuras
 `fig2_ipc_ancho_rob`, `fig3_speedup_sve` y `fig4_ciclos_fallos_l1`
 en PDF y PNG dentro de `report/figures/`. El barrido usa escalar original,
 escalar desenrollado y SVE con `N=64,128`, `W=1,2,4,8`, `ROB=32,64,192`
-y `VL=128,256,512,1024`. Tiempo aproximado:
-`[PENDIENTE: medición del usuario]`.
-
-### Experimento 2: Arquitectura Superescalar (Ancho y ROB)
-Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`W = 1, 2, 4, 8` y `ROB = 32, 64, 192` con `N = 128`), extraer el CSV de la ROI y generar el gráfico:
-```bash
-./scripts/run_e2.sh
-```
-- **Salidas generadas:** `results/e2.csv` y `report/figures/e2_superscalar.png`.
-- **Análisis en LaTeX:** `report/sections/e2.tex`.
+y `VL=128,256,512,1024`.
 ## Reproducción de E4 (Multiprocesador)
 
 - **Entorno:** WSL 2 (Ubuntu), gem5 v26.0.0.0 compilado para ARM (`build/ARM/gem5.opt`), modo SE, compilador cruzado `aarch64-linux-gnu-gcc` / `g++`.
