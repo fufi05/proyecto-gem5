@@ -48,8 +48,10 @@ Los scripts leen el primer bloque de estadísticas (ROI) y escriben en [`results
 
 | Carga de trabajo | Archivos generados |
 | --- | --- |
-| Falso compartido | `metricas_falso_compartido.csv` y `falso_compartido.png` |
-| GEMM paralelo | `metricas_gemm_paralelo.csv` y `gemm_coherencia.tex` |
+| Falso compartido (12 corridas) | [CSV publicado](results/e5/resumen/metricas_falso_compartido.csv) y [figura](results/e5/resumen/falso_compartido.png) |
+| GEMM paralelo (12 corridas) | [CSV publicado](results/e5/resumen/metricas_gemm_paralelo.csv) y [tabla LaTeX](results/e5/resumen/gemm_coherencia.tex) |
+
+Usa los dos CSV de esta tabla para consultar los resultados de las 24 corridas verificadas. El archivo [`scripts/corridas_E5.csv`](scripts/corridas_E5.csv) sirve como matriz de entrada del ejecutor.
 
 #### Repetir las 24 simulaciones
 
@@ -78,8 +80,11 @@ python3 scripts/reproducir_e5.py --benchmark todos --trabajo "$e5_trabajo"
 
 Para repetir y resumir únicamente las 12 corridas de falso compartido, usa `--benchmark false_sharing` en el ejecutor y en el script de reproducción. Para las 12 de GEMM, usa `--benchmark gemm_paralelo`.
 
-<<<<<<< HEAD
-Si gem5 se detiene durante el barrido, conserva la carpeta fallida con otro nombre y repite esa corrida y las faltantes con `--corrida ID` por cada una. Los identificadores están en `scripts/corridas_E5.csv`. El ejecutor evita sobrescribir las corridas existentes. Para publicar la evidencia, añade las carpetas nuevas y los dos resúmenes. Las salidas de E5 están cubiertas por `.gitignore`, por lo que estas rutas requieren `git add -f` cuando estén verificadas.
+#### Recuperar corridas y publicar evidencia
+
+Si el barrido se interrumpe, renombra la carpeta de la corrida fallida para conservar su registro. Añade `--corrida ID` al comando del barrido para repetir únicamente esa corrida. Puedes repetir la opción para incluir las corridas faltantes. Por ejemplo, `--corrida gemm_paralelo_moesi_n8_dim64` selecciona GEMM con MOESI, 8 núcleos y `N=64`. El ejecutor valida el checksum `26.1875` para `N=64` y `-48.75` para `N=128`.
+
+Al publicar evidencia nueva, incluye `comando.txt`, `config.ini`, `gem5_build_info.txt`, `simulacion.log` y `stats.txt` de cada corrida, además de los CSV, la figura y la tabla generados. Las rutas de resultados están cubiertas por `.gitignore` y requieren `git add -f` al incorporar archivos nuevos.
 
 ### Experimento 6: propuestas bajo presupuesto
 
