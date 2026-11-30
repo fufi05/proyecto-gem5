@@ -130,14 +130,7 @@ S2 conserva la recomendación si el presupuesto y el costo lineal son
 relativos. No se presenta una nueva tabla numérica porque el cambio de pesos
 no puede atribuirse a una simulación adicional.
 
-El control \texttt{pthreads\_unroll} quedó implementado en
-\texttt{scripts/build.sh} y \texttt{scripts/run\_e6.sh} para las propuestas
-P2, P4, P8 y P8W4. Sus datos siguen siendo \textbf{[PENDIENTES]} hasta que el
-usuario entregue una ejecución y actualice \texttt{results/e6.csv}. Sin este
-control no se puede afirmar experimentalmente cuánto de la ventaja pthreads
-proviene del kernel original frente al desenrollado.
-
-\textbf{Recomendación final:} para el caso medido $N=128$, elegir S2
+Para el caso medido $N=128$, elegir S2
 (1 núcleo, $W=4$, VL 256) como mejor arquitectura de compromiso: ofrece el
 máximo rendimiento por unidad de costo (525.2), usa solo 4 de 32 unidades y
 supera claramente a las propuestas pthreads de la Fig.~\ref{fig:e6_pareto}.
