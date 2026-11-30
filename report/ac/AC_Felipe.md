@@ -10,9 +10,9 @@ Esta matriz registra únicamente la autoevaluación inicial de Felipe, con la es
 | Competencia | Desempeño observable | Felipe (0–3) | Evidencia inicial/Justificación |
 |---|---|:-:|---|
 | Comprensión del problema y modelo de costo | Identifica la pregunta del proyecto (mejor combinación de núcleos, ancho, VL y protocolo con presupuesto de 32 unidades), la fórmula de costo y el rol de E1–E6. | 1 |  Lectura del enunciado del proyecto.|
-| Fundamentos de arquitectura | Explica cómo el ancho de emisión, el ROB, la IQ, la longitud vectorial SVE y la coherencia (MESI/MOESI) afectan el rendimiento de GEMM. | 1 | Conocimiento de teórico de las clases|
+| Fundamentos de arquitectura | Explica cómo el ancho de emisión, el ROB, la IQ, la longitud vectorial SVE y la coherencia (MESI/MOESI) afectan el rendimiento de GEMM. | 1 | Conocimiento teórico de las clases |
 | Configuración de gem5 | Configura gem5 en modo SE para ARMv8 + SVE: tipo de CPU (TimingSimple, Minor, O3), ancho, ROB, VL, jerarquía clásica o Ruby y número de núcleos. | 1 | Un vistazo pequeño a la práctica de caché gem5|
-| Preparación del entorno | Compila gem5 (contenedor Docker con MESI_Two_Level y MOESI_CMP_directory) y cross-compila binarios AArch64 estáticos. | 0 | Sin experiencia previa|
+| Preparación del entorno | Compila gem5 (contenedor Docker con MESI_Two_Level y MOESI_CMP_directory) y cross-compila binarios AArch64 estáticos. | 0 | Sin experiencia previa |
 | Ejecución de simulaciones | Ejecuta los barridos de E1–E5 y verifica que cada corrida termine con `stats.txt` válido. | 0 |Sin experiencia previa |
 | Programación de cargas de trabajo (GEMM y SVE) | Escribe y valida GEMM (N = 64 y 128) escalar y con SVE, delimita la ROI con `m5_reset_stats()` y `m5_dump_stats()`, y prepara el microbenchmark de falso compartido. | 0 | Sin experiencia previa|
 | Diseño experimental | Varía una variable a la vez (ancho, ROB, VL, núcleos, protocolo, relleno), justifica el barrido y respeta el límite de costo en E6. | 0 | Sin experiencia previa|
@@ -68,6 +68,8 @@ La bitácora se reconstruyó retrospectivamente a partir de los archivos del pro
 
 **Declaración de uso de IA.** Se utilizó Claude (Anthropic) como apoyo en la guía y en borradores previos; Copilot ayudó a revisar código, automatizar y analizar E6, y organizar/redactar partes del informe y esta bitácora. E6 contó con esa asistencia y no se presenta como demostración independiente de autonomía.  Los registros disponibles sí muestran checksum correcto y estadísticas completas.
 
+[PENDIENTE: fechas reales, horas por semana y evidencias comprobadas por Felipe.]
+
 ## AC4: Reflexión crítica individual
 
 La columna resume inicio y cierre propuesto. No asigno nivel 3: la evidencia no demuestra dominio autónomo ni capacidad de enseñar; parte del trabajo tuvo guía o asistencia de IA.
@@ -75,9 +77,9 @@ La columna resume inicio y cierre propuesto. No asigno nivel 3: la evidencia no 
 | Competencia | Nivel inicial → final propuesto | Evidencia breve |
 |---|:---:|---|
 | Comprensión del problema y costo | 1 → 2 | Modelo y trade-offs de E6, [`sections/e6.tex`](../sections/e6.tex). |
-| Fundamentos de arquitectura | 2 → 2 | Análisis de ancho, ROB, SVE y memoria, E1–E3. |
+| Fundamentos de arquitectura | 1 → 2 | Análisis de ancho, ROB, SVE y memoria, E1–E3. |
 | Configuración de gem5 | 1 → 2 | Parámetros de CPU, núcleos y VL, [`arm_se.py`](../../configs/arm_se.py). |
-| Preparación del entorno | 1 → 2 | Compilación cruzada; gem5 ya estaba disponible, [`build.sh`](../../scripts/build.sh). |
+| Preparación del entorno | 0 → 2 | Compilación cruzada; gem5 ya estaba disponible, [`build.sh`](../../scripts/build.sh). |
 | Ejecución de simulaciones | 0 → 2 | Resultados E1/E3/E6; E6 asistido, E4/E5 grupales. |
 | Programación de cargas GEMM/SVE | 0 → 1 | Kernels y compilación disponibles; autoría independiente no acreditada. |
 | Diseño experimental | 0 → 2 | Barridos E1–E3 y siete propuestas E6. |
@@ -90,3 +92,10 @@ La columna resume inicio y cierre propuesto. No asigno nivel 3: la evidencia no 
 La documentación y el contraste de versiones fueron eficaces; copiar comandos antiguos sin comprobar la versión no lo fue. Las pruebas incrementales y la validación con logs, CSV y checksums fueron las estrategias más sólidas. El análisis cuantitativo permitió comparar diseños, aunque en E6 ancho y VL cambian juntos. La IA agilizó diagnóstico y redacción, pero no sustituye la verificación: su participación en E6 limita lo que esa corrida demuestra sobre mi autonomía.
 
 Ante una tecnología nueva, verificaría primero versión y dependencias, probaría un caso mínimo y luego cambiaría una variable por vez. Registraría semanalmente fecha, tiempo total, comando, resultado y responsable; separaría aportes individuales y grupales; reproduciría personalmente los resultados asistidos; y reservaría tiempo para compilar, revisar referencias y preparar la exposición.
+
+### Guion de reflexión para 2 minutos de video
+
+1. **Diagnóstico inicial (30 s):** presentar el nivel inicial por competencia y señalar como brechas principales el entorno gem5, GEMM/SVE y la ejecución autónoma de barridos.
+2. **Diagnóstico final (30 s):** comparar los niveles iniciales y finales de AC1/AC4, sin atribuir ejecuciones grupales como trabajo individual.
+3. **Estrategias útiles y fallidas (30 s):** explicar que los casos mínimos, los checksums y la lectura de `stats.txt` ayudaron; copiar comandos sin comprobar la versión no fue efectivo.
+4. **Mejora transferible (30 s):** registrar fecha, hora, comando, responsable y resultado después de cada prueba; aislar una variable por barrido y verificar el artefacto antes de continuar.

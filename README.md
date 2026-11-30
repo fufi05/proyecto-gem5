@@ -18,6 +18,48 @@ Repositorio para la evaluación de arquitecturas paralelas para inferencia en el
 
 ## Reproducibilidad
 
+### Experimento 1: línea base de CPU
+
+Desde la raíz del repositorio:
+
+```bash
+export GEM5_ROOT=/ruta/a/gem5
+bash scripts/run_e1.sh
+```
+
+Regenera `results/e1.csv` y las figuras `report/figures/fig1_e1_cpu.{pdf,png}` y
+`report/figures/fig4_ciclos_fallos_l1.{pdf,png}`. Las corridas usan
+`N=64,128`, CPU `TimingSimple`, `Minor` y `O3`, ancho 8 y ROB 192.
+Tiempo aproximado: `[PENDIENTE: medición del usuario]`.
+
+### Experimento 2: arquitectura superescalar
+
+E2 reutiliza el barrido ya generado por E3 y no inicia nuevas simulaciones:
+
+```bash
+bash scripts/run_e2.sh
+```
+
+Regenera `results/e2.csv` y `report/figures/e2_superscalar.png` a partir de
+las corridas comunes de `scalar` y `scalar_unroll` para `N=64,128`,
+`W=1,2,4,8` y `ROB=32,64,192`.
+
+### Experimento 3: barrido de ancho, ROB y SVE
+
+Desde la raíz del repositorio:
+
+```bash
+export GEM5_ROOT=/ruta/a/gem5
+bash scripts/run_e3.sh
+```
+
+Regenera `results/e3.csv` y las figuras
+`fig2_ipc_ancho_rob`, `fig3_speedup_sve` y `fig4_ciclos_fallos_l1`
+en PDF y PNG dentro de `report/figures/`. El barrido usa escalar original,
+escalar desenrollado y SVE con `N=64,128`, `W=1,2,4,8`, `ROB=32,64,192`
+y `VL=128,256,512,1024`. Tiempo aproximado:
+`[PENDIENTE: medición del usuario]`.
+
 ### Experimento 2: Arquitectura Superescalar (Ancho y ROB)
 Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`W = 1, 2, 4, 8` y `ROB = 32, 64, 192` con `N = 128`), extraer el CSV de la ROI y generar el gráfico:
 ```bash
@@ -78,7 +120,6 @@ python3 scripts/reproducir_e5.py --benchmark todos --trabajo "$e5_trabajo"
 
 Para repetir y resumir únicamente las 12 corridas de falso compartido, usa `--benchmark false_sharing` en el ejecutor y en el script de reproducción. Para las 12 de GEMM, usa `--benchmark gemm_paralelo`.
 
-<<<<<<< HEAD
 Si gem5 se detiene durante el barrido, conserva la carpeta fallida con otro nombre y repite esa corrida y las faltantes con `--corrida ID` por cada una. Los identificadores están en `scripts/corridas_E5.csv`. El ejecutor evita sobrescribir las corridas existentes. Para publicar la evidencia, añade las carpetas nuevas y los dos resúmenes. Las salidas de E5 están cubiertas por `.gitignore`, por lo que estas rutas requieren `git add -f` cuando estén verificadas.
 
 ### Experimento 6: propuestas bajo presupuesto
@@ -101,8 +142,6 @@ La selección del binario gem5 debe concordar con la configuración de caché:
 este barrido usa la jerarquía clásica y no compara MESI/MOESI. La evidencia de
 esos protocolos permanece en la rama E5; el gem5 ARM disponible para estas
 corridas está compilado con CHI, no con MESI_Two_Level ni MOESI_CMP_directory.
-=======
 Para ejecutar únicamente una corrida, añade `--corrida ID` al comando del barrido. Los identificadores están en [`scripts/corridas_E5.csv`](scripts/corridas_E5.csv). Por ejemplo, `--corrida gemm_paralelo_moesi_n8_dim64` selecciona MOESI con 8 núcleos y `N=64`. Si la carpeta de una corrida fallida ya existe, renómbrala antes de repetirla. El ejecutor valida el checksum `26.1875` para `N=64` y `-48.75` para `N=128`.
 
 Para publicar evidencia nueva, incluye `comando.txt`, `config.ini`, `gem5_build_info.txt`, `simulacion.log` y `stats.txt` de cada corrida, junto con el CSV y la tabla LaTeX del barrido. Las rutas de resultados están cubiertas por `.gitignore` y requieren `git add -f` al añadir archivos nuevos.
->>>>>>> 56b54046f340ad03516bbb8b5f56145ba935340f

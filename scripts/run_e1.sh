@@ -11,4 +11,5 @@ for N in 64 128; do
   done
 done
 python3 scripts/parse_stats.py results/e1 > results/e1.csv
+python3 scripts/make_figures.py --e1 results/e1.csv --e3 results/e3.csv --out report/figures
 echo "Listo: results/e1.csv"

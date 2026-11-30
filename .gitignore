@@ -4,6 +4,8 @@ src/gemm_scalar
 src/gemm_sve
 src/gemm_omp
 bin/gemm_pthreads
+bin/gemm_pthreads_unroll
+bin/false_sharing
 src/false_sharing
 
 # Salidas de gem5 (Ignorar todo excepto el README)

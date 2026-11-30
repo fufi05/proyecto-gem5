@@ -3,7 +3,7 @@
 
 \subsection{Metodología específica de E1}
 
-Las corridas se ejecutaron con \textbf{gem5 26.0.0.0}, compilado el 22 de noviembre de 2026, con \texttt{build/ARM/gem5.opt} en modo SE, un núcleo a 2~GHz y jerarquía clásica \texttt{PrivateL1PrivateL2}. Las cachés fueron L1I/L1D de 32~KiB y L2 de 512~KiB; la memoria fue DDR4-2400 de 2~GiB. Los tamaños GEMM fueron $N=64$ y $N=128$, con $C=A\cdot B$ en orden \texttt{i-k-j} y precisión simple.
+Las corridas se ejecutaron con \textbf{gem5 26.0.0.0} con \texttt{build/ARM/gem5.opt} en modo SE, un núcleo a 2~GHz y jerarquía clásica \texttt{PrivateL1PrivateL2}. Las cachés fueron L1I/L1D de 32~KiB y L2 de 512~KiB; la memoria fue DDR4-2400 de 2~GiB. Los tamaños GEMM fueron $N=64$ y $N=128$, con $C=A\cdot B$ en orden \texttt{i-k-j} y precisión simple.
 
 Los binarios se compilaron con \texttt{aarch64-linux-gnu-gcc} 13: escalar original con \texttt{-O2 -fno-tree-vectorize}, y escalar desenrollado con los mismos parámetros más \texttt{-funroll-loops}. La ROI se delimitó exclusivamente con \texttt{m5\_reset\_stats()} y \texttt{m5\_dump\_stats()}; \texttt{scripts/parse\_stats.py} tomó el primer bloque de estadísticas y calculó el IPC como instrucciones/ciclos.
 
@@ -13,21 +13,22 @@ Se fijó \texttt{wbWidth=8} en todas las corridas. Con \texttt{wbWidth} igual al
 
 La Tabla~\ref{tab:e1_cpmac} y la Fig.~\ref{fig:e1_cpu} muestran los ciclos por operación MAC y el IPC. En el binario escalar original, el O3 requiere aproximadamente 8 ciclos por MAC, frente a 10,1 en TimingSimple y Minor. En el desenrollado, O3 reduce el costo a aproximadamente 2 ciclos por MAC, mientras que los núcleos en orden permanecen cerca de 8,3--8,6. Los conteos de instrucciones de un mismo binario difieren como máximo en una instrucción entre las tres CPU.
 
-\begin{table}[!ht]
+\begin{table*}[!ht]
 \centering
-\caption{E1: ciclos por MAC e IPC medidos en ancho 8 y ROB 192}
+\caption{E1: ciclos por MAC, CPI y tasas de fallo en ancho 8 y ROB 192}
 \label{tab:e1_cpmac}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{llrrrrrr}
 \hline
-\textbf{Binario} & $N$ & \textbf{Timing} & \textbf{Minor} & \textbf{O3} & \textbf{IPC O3}\\
+\textbf{Binario} & $N$ & \textbf{Timing C/MAC} & \textbf{Minor C/MAC} &
+\textbf{O3 C/MAC} & \textbf{CPI O3} & \textbf{L1D O3 (\%)} & \textbf{L2 O3 (\%)}\\
 \hline
-Escalar & 64  & 10.116 & 10.271 & 7.978 & 0.889\\
-Escalar & 128 & 10.075 & 10.140 & 7.995 & 0.881\\
-Desenrollado & 64  & 8.627 & 8.391 & 1.979 & 2.827\\
-Desenrollado & 128 & 8.465 & 8.271 & 2.010 & 2.698\\
+Escalar & 64  & 10.116 & 10.271 & 7.978 & 1.124 & 0.016 & 1.126\\
+Escalar & 128 & 10.075 & 10.140 & 7.995 & 1.135 & 0.125 & 0.004\\
+Desenrollado & 64  & 8.627 & 8.391 & 1.979 & 0.354 & 0.046 & 2.399\\
+Desenrollado & 128 & 8.465 & 8.271 & 2.010 & 0.371 & 0.120 & 0.008\\
 \hline
 \end{tabular}
-\end{table}
+\end{table*}
 
 \begin{figure*}[!ht]
 \centering

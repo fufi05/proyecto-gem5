@@ -119,13 +119,37 @@ Para $N=128$, S2 (un núcleo, ancho 4 y VL=256) ofrece el mejor rendimiento
 por costo, con 525.2~GEMM/s por unidad. S3 (ancho 8 y VL=512) alcanza el
 mayor rendimiento y el menor tiempo medido: 0.284~ms.
 
-En cuanto a la sensibilidad del diseño, reducir el presupuesto límite de 32 a
-16 unidades descarta únicamente la configuración P8W4 (costo 24), manteniendo
-intactos los óptimos de Pareto S2 (costo 4) y S3 (costo 8), así como P8 (costo 16).
-Por el contrario, al escalar el problema a $N=1024$, las tres matrices en
-precisión simple ocupan $12\text{ MiB}$ ($4\text{ MiB}$ por matriz), desbordando
-por $24\times$ la caché L2 de $512\text{ KiB}$ hacia memoria principal (DRAM);
-en ese régimen limitado por ancho de banda de memoria, la ventaja de un solo
-núcleo con $\text{VL}=512$ se atenúa por fallos de capacidad en L2, haciendo
-indispensable combinar bloqueo de caché (\textit{tiling}) con paralelismo
-multinúcleo y SVE.
+\subsection{Sensibilidad y recomendación final}
+
+Reducir el presupuesto límite de 32 a 16 unidades descarta únicamente P8W4
+(costo 24) y no cambia los óptimos medidos: S2 sigue teniendo la mejor
+eficiencia (525.2~GEMM/s por unidad) y S3 el menor tiempo (0.284~ms). Con
+pesos alternativos del modelo, donde el ancho y VL tienen igual peso y no
+el factor de 0.5/1, seguiría favoreciendo diseños con VL pequeño; por ello
+S2 conserva la recomendación si el presupuesto y el costo lineal son
+relativos. No se presenta una nueva tabla numérica porque el cambio de pesos
+no puede atribuirse a una simulación adicional.
+
+El control \texttt{pthreads\_unroll} quedó implementado en
+\texttt{scripts/build.sh} y \texttt{scripts/run\_e6.sh} para las propuestas
+P2, P4, P8 y P8W4. Sus datos siguen siendo \textbf{[PENDIENTES]} hasta que el
+usuario entregue una ejecución y actualice \texttt{results/e6.csv}. Sin este
+control no se puede afirmar experimentalmente cuánto de la ventaja pthreads
+proviene del kernel original frente al desenrollado.
+
+\textbf{Recomendación final:} para el caso medido $N=128$, elegir S2
+(1 núcleo, $W=4$, VL 256) como mejor arquitectura de compromiso: ofrece el
+máximo rendimiento por unidad de costo (525.2), usa solo 4 de 32 unidades y
+supera claramente a las propuestas pthreads de la Fig.~\ref{fig:e6_pareto}.
+Si el objetivo es exclusivamente el menor tiempo absoluto y el costo 8 es
+aceptable, elegir S3 ($W=8$, VL 512) en lugar de S2. Ambos límites excluyen
+una prueba de \texttt{pthreads\_unroll}, sensibilidad de N y combinación
+real multinúcleo+SVE.
+
+Como estimación no simulada, una combinación de 8 núcleos y SVE podría usar
+el máximo presupuesto de 32 unidades solo si combina $W=4$ y VL=512:
+$8(2+4)=48$, por lo que este supuesto exige superar el presupuesto o cambiar
+pesos. Una combinación de 8 núcleos con $W=2$ y VL=128 cuesta 16 unidades.
+Aplicando el escalado observado en E4 de aproximadamente 99\% al rendimiento
+SVE de un núcleo sería una extrapolación, no una medición; no modifica la
+recomendación anterior.
