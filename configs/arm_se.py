@@ -1,10 +1,10 @@
-"""arm_se.py - gem5 ARM, modo SE, 1 nucleo O3 parametrizable.
-Uso: gem5.opt -d <outdir> configs/arm_se.py --bin bin/gemm_sve --args 64 --width 8 --rob 192 --vl 4
---vl en cuadruples de 128 bits: 1=128, 2=256, 4=512, 8=1024
+"""arm_se.py - gem5 ARM, modo SE, multinucleo O3 parametrizable.
+Uso: gem5.opt -d <outdir> configs/arm_se.py --bin bin/gemm_pthreads --args 128 4 -n 4 --width 2
 """
 import argparse
 from gem5.components.boards.simple_board import SimpleBoard
 from gem5.components.cachehierarchies.classic.private_l1_private_l2_cache_hierarchy import PrivateL1PrivateL2CacheHierarchy
+from gem5.components.cachehierarchies.classic.private_l1_shared_l2_cache_hierarchy import PrivateL1SharedL2CacheHierarchy
 from gem5.components.cachehierarchies.classic.private_l1_shared_l2_cache_hierarchy import PrivateL1SharedL2CacheHierarchy
 from gem5.components.memory import SingleChannelDDR4_2400
 from gem5.components.processors.simple_processor import SimpleProcessor
@@ -19,6 +19,7 @@ p = argparse.ArgumentParser()
 p.add_argument("--bin", required=True)
 p.add_argument("--args", nargs="*", default=[])
 p.add_argument("-n", "--cores", type=int, default=1)
+p.add_argument("-n", "--cores", type=int, default=1)
 p.add_argument("--cpu", choices=list(CPUS), default="o3")
 p.add_argument("--width", type=int, default=8)
 p.add_argument("--rob", type=int, default=192)
@@ -26,13 +27,14 @@ p.add_argument("--vl", type=int, default=4)
 p.add_argument("--l1", default="32KiB")
 p.add_argument("--l2", default="512KiB")
 p.add_argument("--comsize", type=int, default=0, help=">0: fija forwardComSize y backComSize")
-p.add_argument("--wb", type=int, default=8, help="wbWidth fijo (con wbWidth=ancho el O3 de v26 da panic de TimeBuffer)") # Esto después de probar con ancho variable.
+p.add_argument("--wb", type=int, default=8, help="wbWidth fijo (con wbWidth=ancho el O3 de v26 da panic de TimeBuffer)")
 a = p.parse_args()
 
 proc = SimpleProcessor(cpu_type=CPUS[a.cpu], isa=ISA.ARM, num_cores=a.cores, clk_freq="2GHz")
+proc = SimpleProcessor(cpu_type=CPUS[a.cpu], isa=ISA.ARM, num_cores=a.cores, clk_freq="2GHz")
 for c in proc.get_cores():
     cpu = c.core
-    if a.cpu == "o3":               # ancho y ROB solo aplican al O3
+    if a.cpu == "o3":
         for attr in ("fetchWidth", "decodeWidth", "renameWidth", "dispatchWidth",
                      "issueWidth", "commitWidth", "squashWidth"):
             if hasattr(cpu, attr):
@@ -42,7 +44,7 @@ for c in proc.get_cores():
             for attr in ("forwardComSize", "backComSize"):
                 if hasattr(cpu, attr):
                     setattr(cpu, attr, a.comsize)
-        if a.wb:    
+        if a.wb:
             cpu.wbWidth = a.wb
     cpu.isa[0].sve_vl_se = a.vl
 cache_hierarchy = (

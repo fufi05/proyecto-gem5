@@ -72,8 +72,55 @@ Un script automatizado (\texttt{scripts/parse\_stats.py}) extrae de forma exclus
 \input{sections/e1}
 \input{sections/e2}
 \input{sections/e3}
-% \input{sections/e4}
-% \input{sections/e5}
+\input{sections/e4}
+\section{Experimento 5 sobre Coherencia de Caché y Falso Compartido}
+\label{sec:e5}
+
+\subsection{Configuración y métricas}
+Se ejecutaron 24 simulaciones con gem5 26.0.0.0, en modo SE para ARM, con Ruby, núcleos \texttt{ArmTimingSimpleCPU} y líneas de caché de 64 bytes. Se compararon \texttt{MESI\_Two\_Level} y \texttt{MOESI\_CMP\_directory} con 2, 4 y 8 núcleos y un hilo por núcleo. El microbenchmark realizó 100\,000 incrementos por hilo, con los contadores en la misma línea (\texttt{nopad}) o en líneas separadas (\texttt{pad}). GEMM paralelo se evaluó con matrices cuadradas de $N=64$ y $N=128$. Cada combinación se ejecutó una vez.\footnote{\href{https://github.com/fufi05/proyecto-gem5/tree/56b54046f340ad03516bbb8b5f56145ba935340f/results/e5}{Evidencia y resultados publicados del E5, commit 56b5404}.}
+
+Las métricas corresponden al primer bloque de \texttt{stats.txt}, que delimita la ROI. Las invalidaciones explícitas se contabilizaron mediante el evento \texttt{Inv} de L1. El tráfico se midió como pasos de mensajes por los conmutadores de \texttt{SimpleNetwork}, donde un mensaje puede contribuir más de una vez. La latencia media de fallo se reportó en ciclos del secuenciador Ruby y el tiempo simulado en milisegundos.
+
+\subsection{Efecto del falso compartido}
+La Fig.~\ref{fig:e5_false_sharing} compara las métricas de coherencia. Sin relleno, el tiempo simulado aumentó al pasar de dos a ocho núcleos en ambos protocolos. Con relleno se mantuvo cerca de 1\,ms. A ocho núcleos, el tiempo bajó de 8,806 a 1,008\,ms en MESI y de 8,157 a 1,008\,ms en MOESI, reducciones del 88,5\,\% y 87,6\,\%, respectivamente. Los pasos de mensajes bajaron de 9\,605\,806 a 5\,774 en MESI y de 3\,308\,495 a 8\,544 en MOESI. La latencia media de fallo pasó de 156,86 a 44,96 ciclos en MESI y de 428,97 a 53,01 ciclos en MOESI.
+
+\begin{figure*}[!t]
+    \centering
+    \IfFileExists{figures/e5_falso_compartido.png}{%
+        \includegraphics[width=0.86\textwidth]{figures/e5_falso_compartido.png}%
+    }{%
+        \includegraphics[width=0.86\textwidth]{../results/e5/resumen/falso_compartido.png}%
+    }
+    \caption{Invalidaciones explícitas de L1, pasos de mensajes por conmutador, latencia media de fallo y traspasos de líneas modificadas para MESI y MOESI con y sin relleno.}
+    \label{fig:e5_false_sharing}
+\end{figure*}
+
+Los núcleos necesitan permiso de escritura sobre la línea completa aunque modifiquen contadores distintos. Cuando el controlador L1 recibe una solicitud exclusiva reenviada (\texttt{Fwd\_GETX}), la línea puede pasar a inválida desde $M$ en MESI o desde $M$, $MM$ u $O$ en MOESI. En la implementación de Ruby, $MM$ distingue una línea modificada y escrita localmente y $O$ identifica la copia sucia de la que el núcleo es propietario.\footnote{gem5 26.0.0.0, controladores L1 de \href{https://github.com/gem5/gem5/blob/v26.0.0.0/src/mem/ruby/protocol/MESI_Two_Level-L1cache.sm}{MESI} y \href{https://github.com/gem5/gem5/blob/v26.0.0.0/src/mem/ruby/protocol/MOESI_CMP_directory-L1cache.sm}{MOESI}.}
+
+A ocho núcleos y sin relleno, MESI registró 800\,022 transiciones de $M$ con \texttt{Fwd\_GETX}, frente a 50 con relleno. En MOESI, 33\,347 de los 33\,361 traspasos de líneas modificadas sin relleno partieron de $MM$, frente a 33 de 46 con relleno. Los eventos explícitos \texttt{Inv} pasaron de 57 a 76 en MESI y de 7 a 6 en MOESI al quitar el relleno. Las transiciones a inválida causadas por una solicitud exclusiva se contabilizan bajo \texttt{Fwd\_GETX}. Por eso, el evento \texttt{Inv} refleja solo una parte del tráfico asociado al falso compartido.
+
+\subsection{Comparación en GEMM paralelo}
+La Tabla~\ref{tab:e5_gemm} compara ambos protocolos para cada tamaño y número de núcleos. MOESI registró menos eventos \texttt{Inv} explícitos y más pasos de mensajes en las seis comparaciones. Para $N=128$, MESI registró menor latencia media de fallo y menor tiempo en los tres conteos de núcleos. Con ocho núcleos, MOESI acumuló 676\,865 pasos de mensajes frente a 263\,280 de MESI (2,57 veces el valor de MESI), con una diferencia de tiempo de aproximadamente 0,92\,\% respecto a MESI. Para $N=64$, MOESI terminó ligeramente antes con dos y cuatro núcleos, y MESI con ocho. La mayor diferencia relativa de tiempo entre protocolos fue inferior al 1,1\,\%, usando el tiempo de MESI como referencia.
+
+\begin{table*}[!t]
+    \centering
+    \caption{Métricas de GEMM paralelo en la ROI. Cada par presenta MESI / MOESI.}
+    \label{tab:e5_gemm}
+    \begin{tabular}{rrcccc}
+    \hline
+    $N$ & Núcleos & Eventos \texttt{Inv} de L1 & Pasos de mensajes & Latencia (ciclos) & Tiempo (ms) \\
+    \hline
+     64 & 2 & 135 / 0 & 14\,823 / 16\,836   & 50,34 / 46,48 & 1,3521 / 1,3505 \\
+     64 & 4 & 201 / 1 & 24\,006 / 29\,652   & 41,13 / 40,98 & 0,6877 / 0,6873 \\
+     64 & 8 & 253 / 1 & 38\,730 / 53\,103   & 35,40 / 37,28 & 0,3651 / 0,3664 \\
+    128 & 2 &  15 / 0 & 222\,636 / 584\,394 & 18,52 / 34,28 & 10,6891 / 10,8060 \\
+    128 & 4 &  45 / 1 & 235\,727 / 621\,402 & 19,05 / 32,70 & 5,3596 / 5,4146 \\
+    128 & 8 &  97 / 2 & 263\,280 / 676\,865 & 19,45 / 30,83 & 2,7038 / 2,7286 \\
+    \hline
+    \end{tabular}
+\end{table*}
+
+El relleno redujo el costo del falso compartido en el microbenchmark para ambos protocolos. En GEMM, el efecto del protocolo sobre el tiempo fue pequeño y dependió del tamaño de la matriz y del número de núcleos. Estas observaciones corresponden a las configuraciones simuladas.
 \input{sections/e6}
 
 \section{Conclusiones y Video de Presentación}

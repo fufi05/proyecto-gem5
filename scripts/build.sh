@@ -37,6 +37,8 @@ $CC -O2 -static -fno-tree-vectorize -funroll-loops -march=armv8-a -DGEM5 "$INC" 
 # SVE
 $CC -O2 -static -march=armv8-a+sve src/gemm_sve.c -o bin/qemu/gemm_sve
 $CC -O2 -static -march=armv8-a+sve -DGEM5 "$INC" src/gemm_sve.c $LIBM5 -o bin/gemm_sve
+# E4: GEMM paralelo con pthreads
+$CC -O2 -static -fno-tree-vectorize -march=armv8-a -pthread -DGEM5 -Isrc src/gemm_pthreads.c "${M5[@]}" -o bin/gemm_pthreads
 # Auxiliares
 $CC -O2 -static src/hello.c -o bin/hello
 $CC -O2 -static -march=armv8-a+sve src/sve_probe.c -o bin/sve_probe

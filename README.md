@@ -25,6 +25,12 @@ Para compilar el benchmark escalar, ejecutar el barrido de 12 configuraciones (`
 ```
 - **Salidas generadas:** `results/e2.csv` y `report/figures/e2_superscalar.png`.
 - **Análisis en LaTeX:** `report/sections/e2.tex`.
+## Reproducción de E4 (Multiprocesador)
+
+- **Entorno:** WSL 2 (Ubuntu), gem5 v26.0.0.0 compilado para ARM (`build/ARM/gem5.opt`), modo SE, compilador cruzado `aarch64-linux-gnu-gcc` / `g++`.
+- **Compilación de benchmarks (incluye `gemm_pthreads` estático):** `export GEM5_ROOT=$HOME/gem5 && bash scripts/build.sh`
+- **Ejecución completa (1, 2, 4 y 8 núcleos, `O3CPU` ancho 2, N=64 y N=128):** `bash scripts/run_e4.sh` (regenera `results/e4.csv` y `results/e4_escalamiento.png`).
+
 
 ### Experimento 5: Coherencia y falso compartido
 
