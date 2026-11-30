@@ -13,6 +13,7 @@ if [[ ! -x "$GEM5" ]]; then
 fi
 
 GEM5_ROOT="$GEM5_ROOT" bash scripts/build.sh gemm_pthreads
+GEM5_ROOT="$GEM5_ROOT" bash scripts/build.sh gemm_pthreads_unroll
 if [[ ! -f "$LIBM5" ]]; then
   echo "No se encontró libm5 para ARM64: $LIBM5" >&2
   exit 1
@@ -42,6 +43,10 @@ run_proposal() {
       ;;
     pthreads)
       binary="bin/gemm_pthreads"
+      args=(128 "$cores")
+      ;;
+    pthreads_unroll)
+      binary="bin/gemm_pthreads_unroll"
       args=(128 "$cores")
       ;;
     *)
@@ -76,5 +81,10 @@ run_proposal pthreads_c2_w2_vl128 pthreads 2 2 1
 run_proposal pthreads_c4_w2_vl128 pthreads 4 2 1
 run_proposal pthreads_c8_w2_vl128 pthreads 8 2 1
 run_proposal pthreads_c8_w4_vl128 pthreads 8 4 1
+run_proposal pthreads_unroll_c2_w2_vl128 pthreads_unroll 2 2 1
+run_proposal pthreads_unroll_c4_w2_vl128 pthreads_unroll 4 2 1
+run_proposal pthreads_unroll_c8_w2_vl128 pthreads_unroll 8 2 1
+run_proposal pthreads_unroll_c8_w4_vl128 pthreads_unroll 8 4 1
 
 python3 scripts/parse_e6.py
+python3 scripts/make_figures_e6.py --e6 results/e6.csv --out report/figures

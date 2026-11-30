@@ -17,4 +17,5 @@ mkdir -p results
   done
 } | xargs -P${JOBS:-4} -L1 bash -c 'run "$@"' _
 python3 scripts/parse_stats.py results/e3 > results/e3.csv
+python3 scripts/make_figures.py --e1 results/e1.csv --e3 results/e3.csv --out report/figures
 echo "Listo: results/e3.csv"

@@ -1,31 +1,36 @@
 \section{Experimento 2: Arquitectura Superescalar}
 \label{sec:e2}
 
-Para evaluar los límites del paralelismo a nivel de instrucción (ILP) dentro de un único núcleo fuera de orden (\texttt{O3CPU}), se realizó un barrido factorial completo de 12 configuraciones sobre el kernel \texttt{gemm\_scalar} ($N = 128$, precisión simple). Para garantizar una comparación escalar pura en GCC 13.3, el binario se compiló de forma estática desactivando explícitamente la autovectorización SIMD NEON (\texttt{-O2 -fno-tree-vectorize -fno-tree-slp-vectorize}). En cada configuración se escalaron de manera coherente los anchos de las etapas del pipeline (\texttt{fetchWidth}, \texttt{decodeWidth}, \texttt{renameWidth}, \texttt{issueWidth} y \texttt{commitWidth}) en $W \in \{1, 2, 4, 8\}$, variando simultáneamente la capacidad del \textit{Reorder Buffer} (\texttt{numROBEntries}) en $\text{ROB} \in \{32, 64, 192\}$ entradas, con cachés L1D ($64\text{ KB}$) y L2 ($2\text{ MB}$) activas. Todas las corridas ejecutaron exactamente $12\,747\,785$ instrucciones dentro de la Región de Interés (ROI) delimitada por \texttt{m5\_reset\_stats()} y \texttt{m5\_dump\_stats()}.
+Para evaluar los límites del paralelismo a nivel de instrucción (ILP) en un núcleo fuera de orden (\texttt{O3CPU}) bajo la configuración base común del sistema (\texttt{configs/arm\_se.py}, con cachés L1I/L1D de $32\text{ KiB}$ y L2 de $512\text{ KiB}$), se analizó el barrido factorial de ancho superescalar $W \in \{1, 2, 4, 8\}$ (\texttt{fetchWidth}, \texttt{decodeWidth}, \texttt{renameWidth}, \texttt{issueWidth}, \texttt{commitWidth}) y capacidad del \textit{Reorder Buffer} $\text{ROB} \in \{32, 64, 192\}$ para matrices de $N = 64$ y $N = 128$. Se evaluaron dos variantes del kernel escalar en orden de bucles \texttt{i-k-j}: el código escalar base (\texttt{scalar}, que ejecuta $1\,860\,043$ instrucciones en la ROI para $N = 64$ y $14\,779\,275$ para $N = 128$) y la versión con desenrollado de bucle (\texttt{scalar\_unroll}, que reduce el conteo a $1\,466\,827$ y $11\,371\,403$ instrucciones respectivamente).
 
 \begin{table*}[!t]
 \centering
-\caption{Resultados del Experimento 2: Barrido de Ancho Superescalar ($W$) y Tamaño del ROB en \texttt{O3CPU} ($N = 128$)}
+\caption{Resultados del Experimento 2 en \texttt{O3CPU} (L1D $32\text{ KiB}$, L2 $512\text{ KiB}$): Escalar Base vs.\ Escalar Desenrollado ($N = 64$ y $N = 128$)}
 \label{tab:e2_results}
-\begin{tabular}{ccccccrrrrr}
+\begin{tabular}{ccrrrrrrrrc}
 \hline
-\textbf{Configuración} & \textbf{Ancho ($W$)} & \textbf{ROB} & \textbf{Ciclos ROI} & \textbf{Tiempo (ms)} & \textbf{IPC} & \textbf{CPI} & \textbf{Fallos L1D} & \textbf{Tasa L1D (\%)} & \textbf{ROBFullEvents} & \textbf{LSQFullEvents} \\
+\textbf{Kernel} & \textbf{$W$} & \textbf{ROB} & \textbf{IPC ($N=64$)} & \textbf{ROBFull ($N=64$)} & \textbf{Ciclos ($N=128$)} & \textbf{IPC ($N=128$)} & \textbf{Tasa L1D (\%)} & \textbf{ROBFull ($N=128$)} & \textbf{IQFull / LSQFull} & \textbf{Saltos Fallidos} \\
 \hline
-\texttt{w01\_rob032} & 1 & 32  & 15\,572\,311 & 7.786 & 0.8197 & 1.2200 & 207\,954 & 4.92 & 75\,849    & 0 \\
-\texttt{w01\_rob064} & 1 & 64  & 15\,082\,891 & 7.541 & 0.8463 & 1.1817 & 213\,129 & 5.04 & 488        & 0 \\
-\texttt{w01\_rob192} & 1 & 192 & 15\,079\,268 & 7.540 & 0.8465 & 1.1814 & 213\,269 & 5.05 & 0          & 0 \\
+\texttt{scalar} (base) & 1 & 32  & 0.8863 & 32      & 16\,788\,146 & 0.8803 & 0.09 & 18         & 0 / 0        & 16\,521 \\
+\texttt{scalar} (base) & 1 & 192 & 0.9698 & 0       & 16\,771\,713 & 0.8812 & 0.05 & 0          & 0 / 0        & 16\,524 \\
+\texttt{scalar} (base) & 2 & 32  & 0.8866 & 313\,452 & 16\,780\,060 & 0.8808 & 0.12 & 2\,564\,749 & 0 / 0        & 16\,523 \\
+\texttt{scalar} (base) & 2 & 192 & 0.8866 & 0       & 16\,779\,277 & 0.8808 & 0.12 & 0          & 0 / 18       & 16\,524 \\
+\texttt{scalar} (base) & 4 & 192 & 0.8893 & 5       & 16\,767\,052 & 0.8814 & 0.12 & 5          & 0 / 272      & 16\,523 \\
+\texttt{scalar} (base) & 8 & 64  & 0.8867 & 630\,732 & 16\,780\,021 & 0.8808 & 0.06 & 5\,013\,758 & 0 / 0        & 16\,526 \\
+\texttt{scalar} (base) & 8 & 192 & 0.8894 & 25      & 16\,766\,627 & 0.8815 & 0.12 & 21         & 82\,423 / 20  & 16\,522 \\
 \hline
-\texttt{w02\_rob032} & 2 & 32  & 11\,965\,317 & 5.983 & 1.0668 & 0.9374 & 225\,177 & 5.32 & 696\,586   & 0 \\
-\texttt{w02\_rob064} & 2 & 64  & 10\,428\,545 & 5.214 & 1.2240 & 0.8170 & 236\,628 & 5.58 & 750\,284   & 0 \\
-\texttt{w02\_rob192} & 2 & 192 &  9\,866\,511 & 4.933 & 1.2937 & 0.7730 & 238\,858 & 5.65 & 0          & 1 \\
-\hline
-\texttt{w04\_rob032} & 4 & 32  & 11\,726\,331 & 5.863 & 1.0885 & 0.9187 & 222\,025 & 5.25 & 1\,766\,115 & 0 \\
-\texttt{w04\_rob064} & 4 & 64  & 10\,318\,427 & 5.159 & 1.2370 & 0.8084 & 237\,448 & 5.62 & 1\,579\,801 & 0 \\
-\texttt{w04\_rob192} & 4 & 192 &  9\,717\,630 & 4.859 & 1.3135 & 0.7613 & 249\,403 & 5.90 & 0          & 3\,758 \\
-\hline
-\texttt{w08\_rob032} & 8 & 32  & 11\,573\,552 & 5.787 & 1.1029 & 0.9067 & 222\,686 & 5.27 & 3\,402\,223 & 0 \\
-\texttt{w08\_rob064} & 8 & 64  & 10\,282\,842 & 5.141 & 1.2413 & 0.8056 & 231\,472 & 5.45 & 3\,243\,214 & 0 \\
-\texttt{w08\_rob192} & 8 & 192 &  9\,663\,072 & 4.832 & 1.3209 & 0.7570 & 229\,166 & 5.43 & 0          & 12\,896 \\
+\texttt{scalar\_unroll} & 1 & 32  & 0.9427 & 3       & 12\,276\,075 & 0.9263 & 0.16 & 191        & 0 / 0        & 16\,524 \\
+\texttt{scalar\_unroll} & 1 & 64  & 0.9982 & 0       & 11\,538\,995 & 0.9855 & 0.06 & 0          & 0 / 0        & 16\,524 \\
+\texttt{scalar\_unroll} & 1 & 192 & 0.9982 & 0       & 11\,538\,995 & 0.9855 & 0.06 & 0          & 0 / 0        & 16\,524 \\
+\texttt{scalar\_unroll} & 2 & 32  & 1.1919 & 117\,068 &  9\,720\,872 & 1.1698 & 0.07 & 1\,246\,231 & 0 / 0        & 16\,524 \\
+\texttt{scalar\_unroll} & 2 & 64  & 1.8311 & 24\,526  &  6\,427\,835 & 1.7691 & 0.07 & 132\,758   & 0 / 0        & 16\,526 \\
+\texttt{scalar\_unroll} & 2 & 192 & 1.9725 & 0       &  5\,950\,707 & 1.9109 & 0.07 & 0          & 0 / 0        & 16\,527 \\
+\texttt{scalar\_unroll} & 4 & 32  & 1.2002 & 268\,891 &  9\,654\,628 & 1.1778 & 0.10 & 2\,129\,493 & 0 / 0        & 16\,524 \\
+\texttt{scalar\_unroll} & 4 & 64  & 2.0816 & 128\,390 &  5\,673\,975 & 2.0041 & 0.12 & 1\,014\,922 & 0 / 0        & 16\,526 \\
+\texttt{scalar\_unroll} & 4 & 192 & 2.6742 & 0       &  4\,447\,296 & 2.5569 & 0.23 & 0          & 0 / 1        & 16\,526 \\
+\texttt{scalar\_unroll} & 8 & 32  & 1.2106 & 382\,834 &  9\,646\,753 & 1.1788 & 0.14 & 3\,014\,739 & 0 / 0        & 16\,524 \\
+\texttt{scalar\_unroll} & 8 & 64  & 2.2004 & 179\,951 &  5\,286\,133 & 2.1512 & 0.13 & 1\,454\,273 & 0 / 0        & 16\,526 \\
+\texttt{scalar\_unroll} & 8 & 192 & 2.8274 & 0       &  4\,214\,174 & 2.6984 & 0.12 & 0          & 1\,415 / 4\,838 & 16\,526 \\
 \hline
 \end{tabular}
 \end{table*}
@@ -33,22 +38,24 @@ Para evaluar los límites del paralelismo a nivel de instrucción (ILP) dentro d
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/e2_superscalar.png}
-\caption{Comportamiento microarquitectónico en el Experimento 2 ($N = 128$): (Izquierda) Curvas de saturación de IPC respecto al ancho superescalar $W$ para distintos tamaños de ROB. (Derecha) Transición de bloqueos por saturación del Reorder Buffer (\texttt{ROBFullEvents}) hacia la cola de carga/almacenamiento (\texttt{LSQFullEvents}).}
+\caption{Resultados del Experimento 2: (Izquierda) Escalabilidad de IPC vs.\ ancho superescalar $W$ y tamaño de ROB para \texttt{scalar} ($\approx 0.88$) y \texttt{scalar\_unroll} ($N = 64$ y $N = 128$). (Derecha) Eventos de bloqueo por saturación de ROB (\texttt{ROBFullEvents}), cola de instrucciones (\texttt{IQFullEvents}) y cola de memoria (\texttt{LSQFullEvents}) en $N = 128$.}
 \label{fig:e2_superscalar}
 \end{figure*}
 
 \subsection{Saturación del IPC y Diagnóstico de Cuellos de Botella}
 
-La Tabla~\ref{tab:e2_results} y la Fig.~\ref{fig:e2_superscalar} muestran que el rendimiento se satura de forma abrupta a partir de un ancho superescalar de \textbf{$W = 2$}. Al incrementar el ancho desde una tubería de 1 vía ($W = 1$) hacia 2 vías ($W = 2$), el IPC aumenta en un $30.1\%$ para $\text{ROB} = 32$, un $44.6\%$ para $\text{ROB} = 64$ y un $52.8\%$ para $\text{ROB} = 192$ (alcanzando $\text{IPC} = 1.2937$). Esta ganancia se debe a que el núcleo de 2 vías puede emitir simultáneamente las operaciones aritméticas de punto flotante (\texttt{fmul}/\texttt{fadd}) junto con las instrucciones enteras de cálculo de direcciones y control de bucle (\texttt{add}, \texttt{cmp}, \texttt{b.ne})~\cite{smith1995superscalar}. Sin embargo, duplicar el ancho de $W = 2$ a $W = 4$ aporta apenas entre $1.1\%$ y $2.0\%$ de mejora en IPC, y escalar hasta $W = 8$ añade menos de $0.7\%$ adicional (techo asintótico de $\text{IPC} = 1.3209$).
-
-El análisis de los contadores de bloqueo de \texttt{O3CPU} permite identificar tres regímenes de saturación distintos según los recursos microarquitectónicos~\cite{lowepower2020gem5}:
+La Tabla~\ref{tab:e2_results} y la Fig.~\ref{fig:e2_superscalar} demuestran que la capacidad de un núcleo superescalar para extraer ILP depende críticamente de la estructura de dependencias del bucle compilado~\cite{smith1995superscalar}:
 
 \begin{enumerate}
-    \item \textbf{Régimen limitado por ancho de tubería ($W = 1$):} Cuando $W = 1$, triplicar el tamaño del ROB de 64 a 192 entradas no produce ganancia ($\text{IPC} = 0.8463 \to 0.8465$, con \texttt{ROBFullEvents} $= 0$). Dado que el procesador solo puede buscar, renombrar, emitir y retirar un máximo de una instrucción por ciclo, es incapaz de llenar una ventana de instrucciones grande; las penalizaciones por los $16\,514$ fallos de predicción de saltos (\texttt{branchMispredicts}) restringen el IPC bajo $0.85$.
-    \item \textbf{Régimen limitado por capacidad del ROB ($W \ge 2$, $\text{ROB} \in \{32, 64\}$):} Para $N = 128$, las tres matrices ocupan $192\text{ KB}$, superando por $3\times$ la capacidad de la caché L1D de $64\text{ KB}$ (aunque caben íntegramente en la caché L2 de $2\text{ MB}$, registrando solo 1 a 3 fallos en L2). Debido a que el bucle interno accede a la matriz $B$ por columnas (\texttt{B[k*128 + j]}, con saltos de $512\text{ bytes}$ equivalentes a 8 líneas de caché), se producen entre $222\,000$ y $237\,000$ fallos en L1D (tasa de fallo $\approx 5.3\%\text{--}5.6\%$). Cuando una instrucción de carga que falla en L1D alcanza la cabeza del ROB, bloquea el retiro en orden (\texttt{commit}) mientras espera a L2. Un \textit{front-end} ancho ($W = 4$ u $8$) llena las 32 o 64 entradas del ROB en pocos ciclos y detiene la etapa de renombramiento, disparando \texttt{ROBFullEvents} hasta $1.77\times 10^6$ ciclos en $W = 4$ y $3.40\times 10^6$ ciclos en $W = 8$.
-    \item \textbf{Régimen limitado por dependencia RAW y cola de memoria LSQ ($W \ge 2$, $\text{ROB} = 192$):} Al expandir el ROB a 192 entradas, los bloqueos por ROB lleno desaparecen por completo (\texttt{ROBFullEvents} $= 0$). No obstante, el IPC se estanca en $\approx 1.32$ debido a dos límites fundamentales: (a) la \textit{dependencia verdadera de datos (RAW)} sobre el acumulador escalar \texttt{sum += A[i*n+k] * B[k*n+j]}, donde cada adición en punto flotante de la iteración $k+1$ debe esperar la latencia de la FPU de la iteración $k$; y (b) la saturación de las 32 entradas de la \textit{Load Queue} (\texttt{LSQFullEvents} sube de 1 en $W = 2$ a $3\,758$ en $W = 4$ y $12\,896$ en $W = 8$, acompañado de $142$ eventos de \texttt{IQFullEvents}).
+    \item \textbf{Serialización en el kernel escalar sin desenrollar (\texttt{scalar}):} En el código escalar original (\texttt{i-k-j}), el IPC permanece plano en $\approx 0.88$ ($N = 128$) y $\approx 0.89\text{--}0.97$ ($N = 64$) para cualquier ancho $W \in \{1, 2, 4, 8\}$ y tamaño de ROB. Aunque el recorrido por filas de $B$ y $C$ mantiene una tasa de fallos L1D muy baja ($\le 0.12\,\%$), cada iteración del bucle interno realiza una única operación de punto flotante acoplada a una carga y escritura en memoria sobre \texttt{C[i*N+j]} y un salto condicional ($16\,524$ fallos de predicción en $N = 128$ y $4\,170$ en $N = 64$). Esta serialización entre iteraciones satura el ROB cuando $\text{ROB} \in \{32, 64\}$ (hasta $5.01\times 10^6$ \texttt{ROBFullEvents} en $W = 8$) y llena la cola de instrucciones cuando $\text{ROB} = 192$ ($82\,423$ \texttt{IQFullEvents} en $W = 8$), impidiendo aprovechar un ancho mayor. De forma complementaria, al evaluar un kernel secundario en orden \texttt{i-j-k} con acumulador en registro ($12\,747\,785$ instrucciones en $N = 128$, con L1D de $64\text{ KB}$ y L2 de $2\text{ MB}$), la eliminación de escrituras internas eleva el IPC a $1.2937$ en $W = 2$ ($\text{ROB} = 192$), pero lo satura en $1.3209$ ($W = 8$) por la dependencia RAW del acumulador único y el $5.4\,\%$ de fallos L1D por acceso por columnas.
+    \item \textbf{Efecto del ancho y del ROB con desenrollado de bucle (\texttt{scalar\_unroll}):} El desenrollado reduce el número de instrucciones en un $23.1\,\%$ ($N = 128$) y baja los fallos de predicción de salto en $N = 64$ de $4\,170$ a solo $83$, exponiendo operaciones independientes entre iteraciones~\cite{lowepower2020gem5}:
+    \begin{itemize}
+        \item \textit{Límite por ancho unitario ($W = 1$):} Con $W = 1$, la tubería restringe el IPC a $\approx 0.99$ ($0.9855$ en $N = 128$ y $0.9982$ en $N = 64$ para $\text{ROB} \ge 64$), con \texttt{ROBFullEvents} $= 0$.
+        \item \textit{Bloqueo por ROB pequeño ($\text{ROB} = 32$):} Con 32 entradas de ROB, incrementar el ancho más allá de $W = 2$ no aporta ganancia ($\text{IPC} = 1.1698$ en $W = 2$ frente a $1.1788$ en $W = 8$ para $N = 128$), ya que el procesador agota inmediatamente la ventana de instrucciones, disparando \texttt{ROBFullEvents} de $1.25\times 10^6$ ($W = 2$) a $3.01\times 10^6$ ($W = 8$).
+        \item \textit{Escalamiento y rendimientos decrecientes ($\text{ROB} \in \{64, 192\}$):} Con $\text{ROB} = 192$ (\texttt{ROBFullEvents} $= 0$), pasar de $W = 1$ a $W = 2$ casi duplica el IPC ($0.9855 \to 1.9109$ en $N = 128$, $+93.9\,\%$; $0.9982 \to 1.9725$ en $N = 64$, $+97.6\,\%$), y subir a $W = 4$ añade un $+33.8\,\%$ adicional ($2.5569$ en $N = 128$ y $2.6742$ en $N = 64$). Sin embargo, duplicar el ancho de $W = 4$ a $W = 8$ presenta fuertes rendimientos decrecientes: apenas mejora el IPC en $+5.5\,\%$ ($2.6984$ en $N = 128$) y $+5.7\,\%$ ($2.8274$ en $N = 64$), debido a la aparición de bloqueos en la cola de instrucciones (\texttt{IQFullEvents} $= 1\,415$) y en la cola de memoria (\texttt{LSQFullEvents} $= 4\,838$ en $N = 128$ y $1\,998$ en $N = 64$).
+    \end{itemize}
 \end{enumerate}
 
 \subsection{Implicaciones de Costo-Rendimiento para la Propuesta E6}
 
-Bajo el modelo de costo del proyecto, $\text{Costo} = N_{\text{núcleos}} \times (W_{\text{issue}}/2 + \text{VL}/128)$, el componente superescalar consume $W_{\text{issue}}/2$ unidades por núcleo ($1.0$ unidad para $W = 2$ frente a $4.0$ unidades para $W = 8$). Los resultados demuestran que \textbf{$W_{\text{issue}} = 2$ con $\text{ROB} = 192$} es el punto de diseño óptimo: entrega el $97.9\%$ del rendimiento de un núcleo de 8 vías a una cuarta parte de su costo superescalar, ahorrando 3 unidades por núcleo que en el Experimento 6 deben destinarse a paralelismo vectorial SVE~\cite{stephens2017sve} y múltiples núcleos para romper la cadena de dependencia serial del acumulador escalar.
+Bajo el modelo $\text{Costo} = N_{\text{núcleos}} \times (W_{\text{issue}}/2 + \text{VL}/128)$, el término superescalar cuesta $0.5, 1.0, 2.0$ y $4.0$ unidades por núcleo para $W \in \{1, 2, 4, 8\}$. En \texttt{scalar\_unroll} ($\text{ROB} = 192, N = 128$), pasar de $W = 4$ a $W = 8$ duplica el costo superescalar por núcleo ($2.0 \to 4.0$ unidades) para obtener apenas un $+5.5\,\%$ de IPC debido a la saturación de IQ y LSQ. En consecuencia, $W = 8$ resulta ineficiente en costo-rendimiento, mientras que \textbf{$W_{\text{issue}} = 2$} ($1.0$ unidad/núcleo, $\text{IPC} = 1.91\text{--}1.97$, máxima eficiencia IPC/costo) y \textbf{$W_{\text{issue}} = 4$} ($2.0$ unidades/núcleo, $\text{IPC} = 2.56\text{--}2.67$, codo de la curva antes de la saturación de LSQ/IQ) constituyen los puntos de diseño óptimos para combinar con SVE~\cite{stephens2017sve} y múltiples núcleos en el Experimento 6.

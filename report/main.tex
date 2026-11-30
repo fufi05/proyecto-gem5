@@ -1,4 +1,4 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[conference,9pt]{IEEEtran}
 \IEEEoverridecommandlockouts
 
 \usepackage[utf8]{inputenc}
@@ -14,6 +14,16 @@
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{5pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\dblfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{0pt}
+\renewcommand{\baselinestretch}{0.92}
+\setlength{\parskip}{0pt}
+\setlength{\itemsep}{0pt}
 
 \begin{document}
 
@@ -35,7 +45,7 @@
 \maketitle
 
 \begin{abstract}
-La multiplicación de matrices densas en precisión simple (GEMM, $C = A \times B$) concentra más del 80\,\% del cómputo en capas totalmente conectadas para inferencia en el borde. En este informe se evalúa cuantitativamente el impacto del paralelismo a nivel de instrucción (núcleos en orden vs.\ fuera de orden superescalares), extensiones vectoriales escalables (ARMv8 SVE), procesamiento multinúcleo de memoria compartida y protocolos de coherencia de caché (\texttt{MESI\_Two\_Level} vs.\ \texttt{MOESI\_CMP\_directory}) utilizando el simulador arquitectónico gem5 en modo de emulación de llamadas al sistema (SE). Mediante el aislamiento estricto de la Región de Interés (ROI) con instrucciones mágicas \texttt{m5ops}, se caracterizan los cuellos de botella microarquitectónicos para matrices de $N = 64$ y $N = 128$. Finalmente, bajo una restricción presupuestaria de 32 unidades de costo, se integra la evidencia experimental para proponer y defender una configuración arquitectónica óptima que maximiza el rendimiento y la eficiencia costo-rendimiento.
+La multiplicación de matrices densas en precisión simple (GEMM, $C = A \times B$) concentra más del 80\,\% del cómputo en capas totalmente conectadas para inferencia en el borde. En este informe se evalúa cuantitativamente el impacto del paralelismo a nivel de instrucción (núcleos en orden vs.\ fuera de orden superescalares con anchos $W \in \{1, 2, 4, 8\}$ y $\text{ROB} \in \{32, 64, 192\}$), extensiones vectoriales escalables (ARMv8 SVE con $\text{VL} \in \{128, 256, 512, 1024\}$~bits), procesamiento multinúcleo con \texttt{pthreads} y protocolos de coherencia de caché (\texttt{MESI\_Two\_Level} vs.\ \texttt{MOESI\_CMP\_directory}) en gem5 (modo SE, L1 de $32\text{ KiB}$ y L2 de $512\text{ KiB}$). Aislando la Región de Interés (ROI) con \texttt{m5ops} para $N = 64$ y $N = 128$, se demuestra que el código escalar base se serializa en $\text{IPC} \approx 0.88$, mientras que el desenrollado de bucles y SVE desbloquean el aprovechamiento del ancho superescalar. Bajo un presupuesto de 32 unidades de costo, el diseño SVE con 1 núcleo O3, $W=4$ y $\text{VL}=256$ (S2, costo 4) maximiza la eficiencia con $525.2\text{ GEMM/s}$ por unidad, mientras que $W=8$ y $\text{VL}=512$ (S3, costo 8) minimiza el tiempo de ejecución a $0.284\text{ ms}$.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -80,8 +90,8 @@ Un script automatizado (\texttt{scripts/parse\_stats.py}) extrae de forma exclus
 \label{sec:conclusiones}
 
 \begin{enumerate}
-    \item \textbf{Planificación dinámica vs.\ ejecución en orden (E1--E2):} La ejecución fuera de orden en \texttt{O3CPU} oculta eficazmente la latencia de los fallos de caché L1D ($\approx 5.4\,\%$ en $N = 128$), pero el ancho superescalar se satura en $W_{\text{issue}} = 2$ debido a la cadena de dependencia verdadera (RAW) sobre el acumulador escalar y al llenado de la cola de cargas (\texttt{LSQFullEvents}) cuando $\text{ROB} = 192$.
-    \item \textbf{Integración bajo costo (E6):} Para $N=128$, el mejor rendimiento por costo medido corresponde a SVE con un núcleo O3, ancho 4 y VL=256 (525.2~GEMM/s por unidad); el menor tiempo corresponde a ancho 8 y VL=512 (0.284~ms). La comparación con un kernel pthreads desenrollado sigue pendiente.
+    \item \textbf{Planificación dinámica y escalabilidad superescalar (E1--E2):} En \texttt{O3CPU}, el kernel escalar sin desenrollar (\texttt{scalar}) permanece plano en $\text{IPC} \approx 0.88$ para cualquier ancho $W$ y tamaño de ROB por serialización entre iteraciones (lo cual explica también por qué en E6 el kernel \texttt{pthreads} sin desenrollar no mejora al subir de $W=2$ en P8 a $W=4$ en P8W4: $1.062$ vs.\ $1.060\text{ ms}$). Al exponer ILP mediante desenrollado (\texttt{scalar\_unroll}), un $\text{ROB}=32$ satura la ventana ($1.25\times 10^6$ a $3.01\times 10^6$ \texttt{ROBFullEvents}, estancando el IPC en $\approx 1.18$), mientras que con $\text{ROB}=192$ el IPC escala en $W=2$ ($1.91\text{--}1.97$) y $W=4$ ($2.56\text{--}2.67$), mostrando rendimientos decrecientes en $W=8$ ($2.70\text{--}2.83$, $+5.5\,\%$) por saturación de \texttt{IQFullEvents} ($1\,415$) y \texttt{LSQFullEvents} ($4\,838$).
+    \item \textbf{Integración bajo costo (E3--E6):} Para $N=128$, la vectorización SVE domina la frontera de Pareto frente al escalamiento multinúcleo escalar: el mejor rendimiento por unidad de costo corresponde a S2 (1 núcleo O3, $W=4$, $\text{VL}=256$, costo 4) con $525.2\text{ GEMM/s}$ por unidad, mientras que el menor tiempo absoluto corresponde a S3 (1 núcleo O3, $W=8$, $\text{VL}=512$, costo 8) con $0.284\text{ ms}$ ($3521.1\text{ GEMM/s}$).
     \item \textbf{Enlace al Video de Conclusiones (YouTube -- No Listado):} La defensa experimental completa, junto con la síntesis grupal de Aprendizaje Continuo (AC1--AC4), se encuentra disponible en: \texttt{https://youtu.be/PENDIENTE\_ENLACE\_VIDEO}
 \end{enumerate}
 

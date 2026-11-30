@@ -32,26 +32,38 @@ out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
 d = pd.read_csv(a.e6)
 # orden: SVE (ancho creciente) y luego pthreads (nucleos, ancho)
-d["ord"] = d.implementation.map({"sve": 0, "pthreads": 1})
+d["ord"] = d.implementation.map({"sve": 0, "pthreads": 1, "pthreads_unroll": 2})
 d = d.sort_values(["ord", "cores", "issue_width"]).reset_index(drop=True)
 
 
 def label(r):
     if r.implementation == "sve":
         return f"SVE\nw{r.issue_width}, VL{r.vl_bits}"
+    if r.implementation == "pthreads_unroll":
+        return f"pthreads\nunroll {r.cores}c, w{r.issue_width}"
     return f"pthreads\n{r.cores}c, w{r.issue_width}"
 
 
 def short(r):
     if r.implementation == "sve":
         return f"SVE w{r.issue_width}/VL{r.vl_bits}"
+    if r.implementation == "pthreads_unroll":
+        return f"pthreads unroll {r.cores}c w{r.issue_width}"
     return f"pthreads {r.cores}c w{r.issue_width}"
 
 
 d["lab"] = d.apply(label, axis=1)
 d["short"] = d.apply(short, axis=1)
-style = {"sve": dict(color="0.25", hatch=""), "pthreads": dict(color="0.85", hatch="////")}
-names = {"sve": "SVE, 1 núcleo", "pthreads": "pthreads, kernel escalar"}
+style = {
+    "sve": dict(color="0.25", hatch=""),
+    "pthreads": dict(color="0.85", hatch="////"),
+    "pthreads_unroll": dict(color="0.55", hatch="xxxx"),
+}
+names = {
+    "sve": "SVE, 1 núcleo",
+    "pthreads": "pthreads, kernel escalar",
+    "pthreads_unroll": "pthreads, kernel desenrollado",
+}
 
 
 def grid(ax, axis="y"):
@@ -67,7 +79,7 @@ def save(fig, name):
 def bars(col, ylabel, name, fmt, ylim, panel):
     fig, ax = plt.subplots(figsize=(W2, 2.4))
     x = np.arange(len(d))
-    for impl in ("sve", "pthreads"):
+    for impl in ("sve", "pthreads", "pthreads_unroll"):
         m = (d.implementation == impl).values
         b = ax.bar(x[m], d.loc[m, col], 0.62, label=names[impl], edgecolor="k",
                    linewidth=0.6, **style[impl])
@@ -95,7 +107,11 @@ def pareto(df):
 def fig7():
     fig, ax = plt.subplots(figsize=(W1, 2.9))
     ax.text(0.02, 0.97, "(c)", transform=ax.transAxes, va="top", fontsize=8)
-    for impl, mk, fc in (("sve", "o", "k"), ("pthreads", "s", "white")):
+    for impl, mk, fc in (
+        ("sve", "o", "k"),
+        ("pthreads", "s", "white"),
+        ("pthreads_unroll", "^", "0.55"),
+    ):
         m = d[d.implementation == impl]
         ax.scatter(m.cost_units, m.gemm_per_second, marker=mk, s=26, facecolor=fc,
                    edgecolor="k", linewidth=0.8, zorder=3, label=names[impl])

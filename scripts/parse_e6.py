@@ -60,6 +60,8 @@ def parse_run(run_dir):
 
     if cores < 1 or width not in {1, 2, 4, 8} or vl_bits != vl_units * 128:
         raise ValueError(f"Configuración E6 inválida en {run_dir}")
+    if meta["implementation"] not in {"sve", "pthreads", "pthreads_unroll"}:
+        raise ValueError(f"Implementación E6 inválida en {run_dir}")
     cost = cores * (width / 2 + vl_units)
     if cost > 32 or seconds <= 0 or not math.isfinite(seconds) or ticks <= 0:
         raise ValueError(f"Costo o estadísticas fuera de rango en {run_dir}")
