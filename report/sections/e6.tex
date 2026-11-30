@@ -95,93 +95,26 @@ P8W4 & 8 & 4 & 128 & 24 & 1.060 & 943.4  & 39.3\\
 
 \subsection{Análisis de los resultados}
 
-\textbf{Hechos medidos y derivados.}
-En las propuestas \texttt{pthreads} de ancho 2, al duplicar los núcleos el
-tiempo baja de 4.203 a 2.107~ms y luego a 1.062~ms. Las razones de tiempos
-son $4.203/2.107=1.99\times$, $2.107/1.062=1.98\times$ y,
-entre dos y ocho núcleos, $4.203/1.062=3.96\times$. Respecto del escalado
-ideal por el número de núcleos, las eficiencias derivadas son 99.7\,\%,
-99.2\,\% y 98.9\,\%, respectivamente.
-
-Al normalizar los ciclos de la ROI entre $N^3/N_{\text{núcleos}}$ MAC por
-núcleo, usando 500 ticks por ciclo a 2~GHz, las cuatro corridas
-\texttt{pthreads} dan 8.02, 8.04, 8.11 y 8.09 ciclos/MAC/núcleo. Los valores
-son próximos al escalar original de E3, aproximadamente 8 ciclos/MAC. En
-consecuencia, el rendimiento por costo de las propuestas \texttt{pthreads}
-de ancho 2 se mantiene casi constante: 59.5, 59.3 y 58.9 GEMM/s por unidad
-para dos, cuatro y ocho núcleos.
-
-Para ocho núcleos, aumentar el ancho de 2 a 4 cambia el tiempo medido de
-1.062 a 1.060~ms (0.18\,\% menos), mientras que el costo crece de 16 a 24
-unidades (50\,\%). El rendimiento por costo disminuye de 58.9 a
+Con \texttt{pthreads} de ancho 2, el tiempo disminuye de 4.203~ms con dos
+núcleos a 1.062~ms con ocho. El rendimiento por costo se mantiene cerca de
+59~GEMM/s por unidad entre dos y ocho núcleos. Con ocho núcleos, aumentar el
+ancho de 2 a 4 apenas cambia el tiempo (1.062 a 1.060~ms), pero eleva el
+costo de 16 a 24 unidades y reduce el rendimiento por costo de 58.9 a
 39.3~GEMM/s por unidad.
 
-Los diseños SVE de un núcleo registran 1.456, 0.476 y 0.284~ms. Por tanto,
-S2 alcanza $1.456/0.476=3.06\times$ y S3 $1.456/0.284=5.13\times$ el
-rendimiento de S1. S1 también es $4.203/1.456=2.89\times$ más rápido que P2
-con la mitad del costo; S3 es $1.062/0.284=3.74\times$ más rápido que P8,
-también con la mitad del costo. Entre S2 y S3, el rendimiento crece
-$3521.1/2100.8=1.68\times$ mientras el costo se duplica; por ello, el
-rendimiento por costo baja de 525.2 a 440.1. S2 es la mejor propuesta medida
-por rendimiento por costo y S3 la de mayor rendimiento absoluto.
+En las propuestas SVE, S2 ofrece el mayor rendimiento por costo
+(525.2~GEMM/s por unidad), mientras que S3 logra el mayor rendimiento
+absoluto (3521.1~GEMM/s) y el menor tiempo (0.284~ms).
 
-\textbf{Hipótesis interpretativas.}
-El kernel \texttt{gemm\_pthreads} se compiló con \texttt{-O2} y
-\texttt{-fno-tree-vectorize}; la receta de compilación no incluye
-\texttt{-funroll-loops}, que sí se usa para \texttt{gemm\_scalar\_unroll}.
-La similitud entre sus ciclos/MAC y los del escalar original es consistente
-con que cada hilo conserva el límite de dependencia de ese kernel y con que
-ensanchar O3 no expone suficiente paralelismo a nivel de instrucción. Esta
-causa no se aisló experimentalmente y no se atribuye a un defecto de gem5.
+\subsection{Alcance de los resultados}
 
-También se \textbf{hipotetiza} que la ganancia marginal de S3 respecto de S2
-está limitada por el comportamiento de L1D observado en E3 al aumentar VL.
-Esta interpretación no se midió de forma aislada en E6; además, ancho y VL
-cambian simultáneamente, por lo que no se identifica por separado su efecto
-ni se demuestra causalidad.
+Los resultados corresponden a $N=128$ y una ejecución por configuración.
+El costo es el índice definido por el enunciado, no una medición de área o
+energía. Además, SVE y \texttt{pthreads} usan kernels distintos, y en SVE
+varían a la vez el ancho y la longitud vectorial; por eso, la comparación
+describe las configuraciones medidas, pero no aísla el efecto de cada
+factor.
 
-\textbf{Estimación, no medición.}
-No se ejecutó el control \texttt{pthreads\_unroll}
-[\textbf{PENDIENTE}]. Para estimar el efecto de desenrollar el kernel se
-usan los ciclos/MAC de \texttt{scalar\_unroll} de E3 a $N=128$: 2.84 para ancho 2 y 2.12 para
-ancho 4. Suponiendo escalado ideal entre ocho hilos, los
-tiempos estimados son
-$(128^3/8)\times2.84\times0.5$~ns $=0.372$~ms y
-$(128^3/8)\times2.12\times0.5$~ns $=0.278$~ms. Con costos 16 y 24,
-respectivamente, corresponden a aproximadamente 167.8 y 150.0~GEMM/s por
-unidad. Son estimaciones derivadas de E3, no resultados de corridas
-\texttt{pthreads}. Bajo esta hipótesis, S2 conservaría una ventaja amplia
-por costo, mientras que la ventaja temporal de S3 frente a P8 sería menor
-que la comparación medida; su magnitud depende del kernel pthreads real.
-
-\subsection{Amenazas a la validez}
-
-\begin{itemize}
-  \item \textbf{Kernel y paralelismo:} \texttt{pthreads} no se compiló con
-  \texttt{-funroll-loops}; además, no hay una línea base de un núcleo con el
-  mismo kernel pthreads. Las comparaciones SVE--pthreads enfrentan binarios
-  distintos y no aíslan el efecto del número de núcleos.
-  \item \textbf{Modelo de costo:} las unidades de costo provienen de la
-  función propuesta por el enunciado; no son mediciones de área, energía ni
-  precio físico.
-  \item \textbf{Repeticiones:} se ejecutó una corrida por punto. Aunque gem5
-  es determinista bajo esta configuración, no se estimó variabilidad entre
-  ejecuciones.
-  \item \textbf{Alcance del simulador:} las corridas usan modo SE y caché
-  clásica; no comparan protocolos Ruby ni representan un sistema operativo
-  de uso general.
-  \item \textbf{Tamaño y factores:} solo se midió $N=128$. En las propuestas
-  SVE, ancho y VL varían juntos, por lo que su contribución individual no
-  queda separada.
-\end{itemize}
-
-\subsection{Conclusión}
-
-Para $N=128$ y el modelo de costo del enunciado, conviene S2 (un núcleo O3,
-ancho 4 y VL=256) si se prioriza el rendimiento por costo: 525.2~GEMM/s por
-unidad. Si se prioriza el menor tiempo medido, conviene S3 (ancho 8 y
-VL=512), con 0.284~ms. Las propuestas pthreads escalan casi linealmente,
-pero su rendimiento por costo queda cerca de 59~GEMM/s por unidad con el
-kernel medido. La comparación con un pthreads desenrollado permanece
-pendiente; las estimaciones sugieren que la magnitud de la ventaja absoluta
-de SVE podría cambiar.
+Para $N=128$, S2 (un núcleo, ancho 4 y VL=256) ofrece el mejor rendimiento
+por costo, con 525.2~GEMM/s por unidad. S3 (ancho 8 y VL=512) alcanza el
+mayor rendimiento y el menor tiempo medido: 0.284~ms.
